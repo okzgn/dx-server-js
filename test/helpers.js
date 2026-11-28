@@ -15,6 +15,9 @@ const bin = process.env.DX_SERVER_BIN ? path.resolve(process.env.DX_SERVER_BIN) 
 const version = require('../package.json').version;
 const baseArgs = ['--no-kill', '--no-open', '--network', '127.0.0.1'];
 const browser = { Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' };
+// The server colors its output when the terminal supports it. Tests compare messages, not escape sequences.
+const ansiPattern = /\x1B\[[0-?]*[ -/]*[@-~]/g;
+const stripAnsi = function(text){ return String(text).replace(ansiPattern, ''); };
 
 const sleep = function(ms){ return new Promise(function(resolve){ setTimeout(resolve, ms); }); };
 
@@ -84,7 +87,7 @@ function startServer(root, args, options){
             const ready = function(){
                 if(started){ return; }
                 started = true;
-                resolve({ child, port, output: function(){ return output; } });
+                resolve({ child, port, output: function(){ return stripAnsi(output); } });
             };
             const onData = function(data){
                 output += data;
