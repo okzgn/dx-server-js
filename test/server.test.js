@@ -2,131 +2,13 @@
 
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn, spawnSync } = require('node:child_process');
+const { spawn } = require('node:child_process');
 const fs = require('node:fs');
-const http = require('node:http');
 const https = require('node:https');
-const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
 
-const bin = path.join(__dirname, '..', 'bin', 'index.js');
-const version = require('../package.json').version;
-const baseArgs = ['--no-kill', '--no-open', '--network', '127.0.0.1'];
-
-const sleep = function(ms){ return new Promise(function(resolve){ setTimeout(resolve, ms); }); };
-
-async function waitFor(check, timeout, step){
-    const limit = Date.now() + (timeout || 8000);
-    while(Date.now() < limit){
-        const result = await check();
-        if(result){ return result; }
-        await sleep(step || 50);
-    }
-    return false;
-}
-
-function freePort(){
-    return new Promise(function(resolve, reject){
-        const probe = net.createServer();
-        probe.once('error', reject);
-        probe.listen(0, '127.0.0.1', function(){
-            const { port } = probe.address();
-            probe.close(function(){ resolve(port); });
-        });
-    });
-}
-
-function makeProject(){
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dx-server-test-'));
-    fs.mkdirSync(path.join(root, 'www'));
-    fs.mkdirSync(path.join(root, 'www-secret'));
-    fs.mkdirSync(path.join(root, 'lang', 'en'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'www', 'index.html'), '<!DOCTYPE html><html><body>home</body></html>');
-    fs.writeFileSync(path.join(root, 'www', '403.html'), '<html><body>forbidden</body></html>');
-    fs.writeFileSync(path.join(root, 'www', 'big.txt'), 'lorem ipsum dolor sit amet '.repeat(2000));
-    fs.writeFileSync(path.join(root, 'www', 'data'), 'plain extensionless file');
-    fs.writeFileSync(path.join(root, 'www-secret', 'a.html'), '<html><body>SECRET</body></html>');
-    fs.writeFileSync(path.join(root, 'lang', 'en', 'nav.json'), JSON.stringify({ a: '1' }));
-    return root;
-}
-
-function startServer(root, args){
-    return new Promise(function(resolve, reject){
-        freePort().then(function(port){
-            const child = spawn(process.execPath, [bin, '--port', String(port)].concat(baseArgs, args || []), { cwd: root, stdio: ['pipe', 'pipe', 'pipe'] });
-            let output = '';
-            const onData = function(data){
-                output += data;
-                if(output.includes('LISTENING')){ resolve({ child, port, output: function(){ return output; } }); }
-            };
-            child.stdout.on('data', onData);
-            child.stderr.on('data', onData);
-            child.once('exit', function(code){ reject(new Error('Server exited (' + code + '):\n' + output)); });
-            setTimeout(function(){ reject(new Error('Server start timeout:\n' + output)); }, 15000);
-        }, reject);
-    });
-}
-
-function stopServer(server){
-    return new Promise(function(resolve){
-        if(!server || !server.child || server.child.exitCode !== null){ return resolve(); }
-        server.child.removeAllListeners('exit');
-        server.child.once('exit', function(){ resolve(); });
-        server.child.kill();
-        setTimeout(resolve, 3000);
-    });
-}
-
-function removeDir(dir){
-    // On Windows a folder cannot be removed while a just stopped process still holds it as its working directory.
-    try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
-    catch(e){ /* temporary files: the OS cleans them up */ }
-}
-
-function request(port, options){
-    return new Promise(function(resolve, reject){
-        const req = http.request({ host: '127.0.0.1', port, method: options.method || 'GET', path: options.path, headers: options.headers || {} }, function(res){
-            const chunks = [];
-            res.on('data', function(chunk){ chunks.push(chunk); });
-            res.on('end', function(){ resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks).toString('utf8') }); });
-        });
-        req.on('error', reject);
-        if(options.body){ req.write(options.body); }
-        req.end();
-    });
-}
-
-const browser = { Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' };
-
-// Opens the live-reload event stream like the injected client does, and collects the received messages.
-async function openLiveReload(port, ip){
-    await request(port, { path: '/', headers: browser }); // A navigation registers the client IP.
-    const script = (await request(port, { path: '/dx-client.js' })).body;
-    const token = /dxToken = '([^']+)'/.exec(script)[1];
-    const dxIP = ip ? Buffer.from(ip).toString('base64') : /dxIP = '([^']*)'/.exec(script)[1];
-    const stream = { messages: [], status: 0 };
-    return new Promise(function(resolve){
-        stream.request = http.get({ host: '127.0.0.1', port, path: '/dx-update?dx-token=' + encodeURIComponent(token) + '&dx-ip=' + encodeURIComponent(dxIP) }, function(res){
-            stream.status = res.statusCode;
-            res.setEncoding('utf8');
-            let pending = '';
-            res.on('data', function(chunk){
-                pending += chunk;
-                const events = pending.split('\n\n');
-                pending = events.pop();
-                for(const event of events){ stream.messages.push(event.replace(/^data: /, '')); }
-            });
-            res.on('error', function(){});
-            resolve(stream);
-        });
-        stream.request.on('error', function(){});
-    });
-}
-
-function run(root, args){
-    return spawnSync(process.execPath, [bin].concat(args), { cwd: root, encoding: 'utf8', timeout: 15000 });
-}
+const { bin, version, browser, sleep, waitFor, makeProject, startServer, stopServer, removeDir, request, openLiveReload, run } = require('./helpers');
 
 describe('command line', function(){
     let root;
@@ -206,6 +88,28 @@ describe('--prod', function(){
         assert.equal(res.status, 200);
         assert.equal(res.body, 'plain extensionless file');
         assert.doesNotMatch(res.headers['content-type'], /text\/html/);
+    });
+
+    it('writes nothing to disk (no "dx-server" folder)', function(){
+        assert.equal(fs.existsSync(path.join(root, 'dx-server')), false);
+    });
+
+    it('the entry point is always revalidated, static files use "--cache"', async function(){
+        const navigation = await request(server.port, { path: '/', headers: browser });
+        assert.equal(navigation.headers['cache-control'], 'no-cache');
+        assert.ok(navigation.headers.etag, 'ETag expected');
+
+        const fetched = await request(server.port, { path: '/index.html', headers: { Accept: '*/*' } });
+        assert.equal(fetched.status, 200);
+        assert.equal(fetched.headers['cache-control'], 'no-cache');
+
+        const asset = await request(server.port, { path: '/big.txt' });
+        assert.equal(asset.headers['cache-control'], 'public, max-age=86400');
+    });
+
+    it('does not parse JSON bodies of other routes (no 1MB limit)', async function(){
+        const res = await request(server.port, { method: 'POST', path: '/api/upload', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: 'x'.repeat(2 * 1024 * 1024) }) });
+        assert.notEqual(res.status, 413);
     });
 });
 
@@ -356,6 +260,52 @@ describe('--built (build ingestion)', function(){
         server.child.stdin.write('ROR in module\n');
         assert.ok(await waitFor(function(){ return state() === 'error'; }), 'error state expected, got: ' + state());
     });
+
+    it('does not flag clean output split at a chunk boundary', async function(){
+        await sleep(2000);
+        server.child.stdin.write('Found 0 error');
+        await sleep(100);
+        server.child.stdin.write('s.\n');
+        await sleep(500);
+        assert.equal(state(), 'built');
+    });
+
+    it('does not complete a token during a pause longer than the stdout debounce', async function(){
+        await sleep(2000);
+        server.child.stdin.write('Found 0 error');
+        await sleep(600);
+        server.child.stdin.write('s.\n');
+        await sleep(500);
+        assert.equal(state(), 'built');
+    });
+
+    it('does not complete a token during a pause longer than the quiet period', async function(){
+        await sleep(2000);
+        server.child.stdin.write('Found 0 error');
+        await sleep(1800);
+        server.child.stdin.write('s.\n');
+        await sleep(500);
+        assert.equal(state(), 'built');
+    });
+
+    it('finds a keyword completed after a pause', async function(){
+        await sleep(2000);
+        server.child.stdin.write('Build failed: ER');
+        await sleep(600);
+        server.child.stdin.write('ROR in module\n');
+        assert.ok(await waitFor(function(){ return state() === 'error'; }), 'error state expected, got: ' + state());
+    });
+
+    it('publishes one atomic snapshot with the state and its detail', async function(){
+        await sleep(2000);
+        server.child.stdin.write('Build failed: ERROR in module\n');
+        assert.ok(await waitFor(function(){ return state() === 'error'; }), 'error state expected, got: ' + state());
+        const file = path.join(root, 'dx-server', '_buildStatus.tmp');
+        assert.ok(await waitFor(function(){ return fs.existsSync(file); }), 'build snapshot expected');
+        const snapshot = JSON.parse(fs.readFileSync(file, 'utf8'));
+        assert.equal(snapshot.state, 'error');
+        assert.match(snapshot.error, /ERROR/);
+    });
 });
 
 describe('--built --ingest with --watch-command', function(){
@@ -409,9 +359,14 @@ describe('security', function(){
     });
 
     it('errors are answered without stack traces', async function(){
-        const res = await request(server.port, { method: 'POST', path: '/anything', headers: { 'Content-Type': 'application/json' }, body: '{not json' });
+        const res = await request(server.port, { method: 'POST', path: '/dx-lang', headers: { 'Content-Type': 'application/json' }, body: '{not json' });
         assert.equal(res.status, 400);
         assert.equal(res.body, '');
+    });
+
+    it('JSON bodies are only parsed by /dx-lang (other routes and the custom middleware get the raw body)', async function(){
+        const res = await request(server.port, { method: 'POST', path: '/anything', headers: { 'Content-Type': 'application/json' }, body: '{not json' });
+        assert.equal(res.status, 404);
     });
 
     it('does not send HSTS nor "upgrade-insecure-requests" over HTTP', async function(){
@@ -494,8 +449,13 @@ describe('live-reload', function(){
             await sleep(500);
             stream.messages.length = 0;
             fs.writeFileSync(path.join(root, 'www', 'style.css'), 'body { color: red; }');
-
             assert.ok(await waitFor(function(){ return stream.messages.includes('update'); }), 'update expected, got: ' + stream.messages.join(','));
+
+            // A core state write in the same watcher burst must not hide the CSS/JS change.
+            stream.messages.length = 0;
+            fs.writeFileSync(path.join(root, 'www', 'app.js'), 'console.log(1);');
+            fs.writeFileSync(path.join(root, 'dx-server', '_built.tmp'), 'built');
+            assert.ok(await waitFor(function(){ return stream.messages.includes('update'); }, 3000), 'burst update expected, got: ' + stream.messages.join(','));
         }
         finally {
             if(stream){ stream.request.destroy(); }

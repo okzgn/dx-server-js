@@ -1,5 +1,61 @@
 # Changelog
 
+## 2.4.0
+
+This version applies a full technical review of DX Server. Some changes alter documented behaviour (marked **Breaking**): invalid values now stop the server instead of falling back to another place, and some defaults are safer.
+
+### Build rules and translation access
+- `--built-config <file>` loads JSON build rules and can be repeated. The CLI can override the error and confirmation lists independently. Slash-delimited regexes take explicit flags, and the default `\bERROR\b` no longer matches `Found 0 errors.`.
+- Build ingestion defers a match that ends on a letter, digit or underscore at a live chunk boundary until more output arrives or the input closes. Flushing stdout does not finalize the match, so split output such as `Found 0 error` + `s.` is not reported as an error even after a pause. Malformed entries no longer force valid quantifiers in neighbouring entries to be split.
+- Build errors are read and logged even while `index.html` is available, without forcing a reload. A `--dev` viewer never deletes build state owned by a separate ingestion process. Orderly shutdown flushes the last stdout snapshot before removing the transient build state. `_buildStatus.tmp` publishes the state and its detail together atomically; the legacy `_built.tmp`/`_error.tmp` pair is still written and read as a fallback.
+- `/dx-lang` validates the origin scheme and rejects recognized proxy headers by default when LAN access is off. `--no-lang` disables the endpoint, `--lang-reject-proxy` also applies forwarding-header rejection on LAN, and `--lang-allow-from` limits direct peer addresses. Instances running this version use a cooperative lock in the lang folder when saving to the same target. A request that times out waiting for the lock receives `503`.
+- Protected file checks also apply to implicit index files and configured fallbacks. Production rejects a custom middleware that does not export a function; development middleware file checks are asynchronous. Fallback statuses that prohibit a response body are treated as `404`.
+- Port freeing resolves the listener by port and interface, so a process on a different interface is not stopped. The HTTPS server is created before the port is freed, so an invalid certificate/key pair cannot stop an existing service and then fail to start.
+- The watcher passes every change of a burst to the live-reload decision, so a state-file write cannot hide a CSS/JS change in `--no-bundler`. The watch command attempts to stop the previous run before restarting and warns if that attempt times out.
+- Browser HTML detection honours `q=0`, client injection skips comments/scripts/styles, and the fetch timeout is only announced when an AbortController is available. The connecting page never shows an absolute cross-drive path.
+
+### Security
+- Internal endpoints: `/DX-client.js`, `/dx-client.js/` and other spellings reached the internal endpoints with the CORS headers of the static files (the live-reload token was readable by other sites). Routes now match exactly (case-sensitive and strict routing), and the internal endpoints are recognized in any spelling.
+- **Breaking** CORS: the default (any origin) and `--cors "*"` reflected the origin **with** `Access-Control-Allow-Credentials: true`. Credentials are now only allowed for an explicit list of origins (`--cors "https://app.test"`).
+- **Breaking** `--prod` with `index.html` unavailable answered with the connecting page of DEV mode (with the absolute path of the server and the live-reload token, and an inline script blocked by its own CSP). It now answers with the `--fallback` file. In `--dev` the connecting page shows a relative path and never sends CORS headers.
+- **Breaking** `/dx-lang`: any machine of the network could write files by forging the `Origin` and `Host` headers (the `Origin` check only stopped clients that did not send it). It now only accepts requests from this machine, unless `--network` binds the server to a network address explicitly. Malformed `Host` headers (`[127.0.0.12`, `[::1].evil.example`) are rejected.
+- **Breaking** `--ssl --cert/--key` with a missing file (or only one of them) fell back to self-signed `localhost` certificates. The server now exits with code `1`.
+- The files of `--cert`/`--key` were served when the public folder contained them (`--public .`); symlinks of the public folder could expose `dx-server/` and `dx-server.middleware.js`; `--dev` served `.html` files of dot folders (`.git`, `.cache`). They are never served now.
+- Private keys (`cert.key`, `ca.key`) are created only readable by the owner (Linux/macOS), and the certificates folder gets a `.gitignore`.
+- **Breaking** `dx-server.middleware.js` in `--prod` failed open: a failing (or not loadable) middleware let the request continue to the static files. It is now loaded at startup (the server does not start if it cannot be loaded) and a failing request is answered with `500`.
+
+### Changed
+- **Breaking** Port freeing rewritten without `kill-port` (dependency removed): on Linux/macOS the server exited with code `1` when the port was free (and its digits did not appear in `lsof`); on Windows it killed the processes of any port starting with the same digits (`80` killed `8080`). Now only the process listening on exactly that port is stopped (`SIGTERM`, then `SIGKILL`), nothing is done when the port is free (no fixed 1 second delay), and the server never exits because of it.
+- **Breaking** Invalid values exit with code `1`: `--network` that is not an IP address (`localhost` is accepted as `127.0.0.1`; it fell back to `::`, all the interfaces), `--root` or `--public` folders that do not exist (they fell back to the current directory), and `--dev --prod` or `--ssl --no-ssl` together. Invalid numbers print a warning with the default in use. More options without effect are warned (`--built-*-keywords` without `--built`, `--frontend`/`--no-bundler`/`--lang` with `--prod`, server options with `--built --ingest`, `--prod --built`).
+- **Breaking** `--silent` also silences the banner, the port and shutdown messages (only errors are printed).
+- **Breaking** `--prod` writes nothing to disk: the `dx-server/` folder is not created (it failed on read-only file systems), except for `--built` and the generated certificates of `--ssl`.
+- **Breaking** JSON bodies are only parsed by `/dx-lang`: other routes and `dx-server.middleware.js` receive the raw request (it was parsed, with a 1 MB limit, for every route).
+- **Breaking** `--prod` only opens the browser when it is started from a terminal (never as a service).
+- `index.html` is always sent with `Cache-Control: no-cache` in `--prod`, also when it is requested as a file (`fetch('/index.html')` got 24 hours of cache).
+- Graceful shutdown: `SIGTERM`/`SIGINT` let the requests in progress finish, close the event streams, the watchers and the watch command, and wait for the pending writes. Repeated signals are ignored. The signals are handled from the start.
+- No more `503` responses after 1000 different client IPs: the clients are kept in a limited list where the least recently seen one is forgotten, and `--prod` does not register clients.
+- **Breaking** `--watch-command`: it runs once when the watcher is ready and then after debounced changes to the watch folder; a change was lost when another watched folder changed within 100 ms, and it ran (or not) at startup depending on the order of the initial scan. Quoted arguments work anywhere in an argument (`--define:ENV="a b"`), the output is no longer cut at 128 characters, it runs in the `--root` folder, and long commands are accepted with `--shell`.
+- **Breaking** `dx-server.middleware.js` in `--dev` is loaded again only when the file changes (it was loaded again on every request, losing its state). Only the internal endpoints that are active for the current mode and method bypass it: `/dx-lang` with `--no-lang`, `/dx-update` in `--prod`, or a method that the endpoint does not handle, are normal routes for the middleware. Other routes starting with `/dx-` reach it.
+- The local CA (`ca.crt`) is reused when the certificate is renewed (a new CA was created every year, and the user had to trust it again). Its key is kept in `ca.key`. The certificate also covers the host name and the network addresses of the machine when the server is reachable from the network, and it is renewed when they change.
+- Folders with their own `index.html` are served (`/about/` serves `about/index.html`, `/about` redirects), instead of the root `index.html`.
+- The client script is injected at the beginning of `<head>`, so the `--frontend` patches are ready before the scripts of the page. The `--frontend` warning about fetch timeouts is only printed when a fetch is really aborted.
+- Keyword lists (`--watch-ignore`, `--built-*-keywords`) no longer split the commas of `{m,n}`, `(...)` or `[...]` (`\d{2,4}` became two broken expressions), and `\,` is a literal comma. Invalid expressions are warned. `--ingest-limit` is counted in UTF-8 bytes.
+- The code is split in modules (`lib/`), `bin/index.js` only starts it, and requiring the package has no side effects. The browser code lives in real files (`lib/client/`), linted as ES5 browser code. `SECURITY.md` is included in the package (the README links to it).
+
+### Fixed
+- Live-reload: IPv4 connections on the default dual-stack socket (`::ffff:127.0.0.1`) were not recognized as `localhost`: the event stream was rejected (`400`) when the page and the script used different IP versions, and new tabs were opened. The `dx-ip` and `dx-token` values are URL-encoded.
+- Live-reload: a build error or compilation state reloaded a page that was working (with the entry point available).
+- Live-reload: the connecting page (`HEAD /dx-start-update`) was counted as an open tab; after about 80 seconds without a build a timestamp was written as the build error; a `TypeError` was thrown when a tab closed after its client was forgotten; the heartbeat timer of a client never stopped; and closing a tab printed "Frontend reconnected.".
+- A second build error was never printed when it happened after a long time (the elapsed time was always zero), and a different error was hidden by the previous one.
+- `--watch-command` on Linux and macOS: the stop attempt checks the process group even after its leader exits. Processes that leave that group are outside the check. On Windows, DX Server uses `taskkill /T /F` while the leader is running and does not check for remaining descendants after the leader exits.
+- `/dx-lang`: instances running this version coordinate saves with a cooperative lock and unique temporary files. If another request adds a key first, a subsequent save that omits it is rejected.
+- The misleading "Build finished." and delayed "Cleaning..." messages were removed.
+- The first watcher event after starting sent "update" even when `index.html` had not changed, and `--no-bundler` sent "update" right after starting.
+- The URL opened in the browser for `--ssl --port 80` was `https://localhost` (port 443).
+
+### Added
+- Tests: unit tests of the modules (`test/unit/`), the published package, the command line, port freeing, shutdown, security, live-reload, watch command, client script, multi-page sites and custom middleware. `DX_SERVER_BIN` runs the tests against another build.
+
 ## 2.3.7
 
 ### Fixed
