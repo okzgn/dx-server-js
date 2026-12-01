@@ -149,7 +149,25 @@ describe('lib/port', function(){
         assert.deepEqual(parseLsofOutput(output, '10.0.0.1'), [11]);
         assert.equal(addressConflicts('[::]:3000', '127.0.0.1'), true);
         assert.equal(addressConflicts('127.0.0.1:3000', '192.0.2.5'), false);
-        assert.equal(addressConflicts('0.0.0.0:3000', '::1'), false);
+        assert.equal(addressConflicts('0.0.0.0:3000', '192.0.2.5'), true);
+        assert.equal(addressConflicts('0.0.0.0:3000', 'fe80::5'), false);
+    });
+
+    it('a loopback server conflicts with every listener that "localhost" reaches', function(){
+        const { probedAddresses } = require('../../lib/port');
+        for(const local of ['127.0.0.1:3000', '[::1]:3000', '0.0.0.0:3000', '[::]:3000', '*:3000']){
+            assert.equal(addressConflicts(local, '127.0.0.1'), true, local + ' / 127.0.0.1');
+            assert.equal(addressConflicts(local, '::1'), true, local + ' / ::1');
+        }
+        assert.equal(addressConflicts('192.0.2.5:3000', '127.0.0.1'), false);
+        assert.equal(addressConflicts('127.0.0.5:3000', '127.0.0.1'), false);
+
+        // The wildcards are probed where a specific address can be bound next to them (not on Linux).
+        const loopbackProbes = probedAddresses('127.0.0.1');
+        assert.deepEqual(loopbackProbes.slice(0, 2), ['127.0.0.1', '::1']);
+        assert.equal(loopbackProbes.includes('::'), process.platform !== 'linux');
+        assert.deepEqual(probedAddresses('::'), ['::', '0.0.0.0', '127.0.0.1']);
+        assert.deepEqual(probedAddresses('192.0.2.5'), ['192.0.2.5']);
     });
 });
 
@@ -295,12 +313,12 @@ describe('lib/ingest', function(){
     it('analyzeChunks finds error and confirm keywords (case-insensitive)', function(){
         const errors = [compileKeyword('ERROR', 'build')];
         const confirmations = [compileKeyword('compiled successfully', 'build')];
-        assert.deepEqual(analyzeChunks('ERROR in ./src/main.js', 0, errors, []), { error: 'ERROR', confirm: false });
-        assert.deepEqual(analyzeChunks('compiled successfully', 0, errors, confirmations), { error: false, confirm: 'compiled successfully' });
+        assert.deepEqual(analyzeChunks('ERROR in ./src/main.js', 0, errors, []), { error: 'ERROR', confirm: false, errorLine: 'ERROR in ./src/main.js' });
+        assert.deepEqual(analyzeChunks('compiled successfully', 0, errors, confirmations), { error: false, confirm: 'compiled successfully', errorLine: '' });
     });
 
     it('analyzeChunks ignores matches that end inside the already analyzed tail', function(){
-        assert.deepEqual(analyzeChunks('ERROR then fine', 6, [compileKeyword('ERROR', 'build')], []), { error: false, confirm: false });
+        assert.deepEqual(analyzeChunks('ERROR then fine', 6, [compileKeyword('ERROR', 'build')], []), { error: false, confirm: false, errorLine: '' });
     });
 
     it('invalid regular expressions are searched as literal text', function(){
@@ -308,7 +326,38 @@ describe('lib/ingest', function(){
         const warnings = [];
         const errors = compileCliRules('(x', 'build', function(keyword, message){ warnings.push([keyword, message]); });
         assert.equal(warnings.length, 1);
-        assert.deepEqual(analyzeChunks('failed (x', 0, errors, []), { error: '(x', confirm: false });
+        assert.deepEqual(analyzeChunks('failed (x', 0, errors, []), { error: '(x', confirm: false, errorLine: 'failed (x' });
+    });
+
+    it('the error detail is its output line, cut around the match when it is very long', function(){
+        const errors = [compileKeyword('\\bERROR\\b', 'build')];
+        const output = 'Compiling...\r\n✘ [ERROR] Could not resolve "./missing"\r\n\tsrc/main.ts:1:7:\n';
+        assert.equal(analyzeChunks(output, 0, errors, [], true).errorLine, '✘ [ERROR] Could not resolve "./missing"');
+        assert.equal(analyzeChunks('Building 10%\rBuilding 90%\rERROR boom\n', 0, errors, [], true).errorLine, 'ERROR boom');
+
+        const minified = 'x'.repeat(5000) + ' ERROR here ' + 'y'.repeat(5000);
+        const line = analyzeChunks(minified, 0, errors, [], true).errorLine;
+        assert.match(line, /^… x+ ERROR here y+ …$/);
+        assert.ok(line.length <= 304, String(line.length));
+    });
+
+    it('stripAnsi and the stream filter remove escape sequences, also when a chunk splits them', function(){
+        const { stripAnsi, createAnsiFilter } = require('../../lib/ingest');
+        assert.equal(stripAnsi('\u001b[31m\u001b[1mERROR\u001b[22m\u001b[39m in \u001b]8;;https://x.test\u0007app.ts\u001b]8;;\u0007\u001b(B'), 'ERROR in app.ts');
+
+        const filter = createAnsiFilter();
+        assert.equal(filter.push('a \u001b[31mERROR\u001b[3'), 'a ERROR');
+        assert.equal(filter.push('9m in x \u001b]8;;https://x.'), ' in x ');
+        assert.equal(filter.push('test\u0007link\u001b]8;;\u0007 \u001b'), 'link ');
+        assert.equal(filter.push('[0mdone'), 'done');
+        assert.equal(filter.push('\u001b[3'), '');
+        filter.flush();
+        assert.equal(filter.push('plain'), 'plain');
+
+        // "\bERROR\b" finds a colored ERROR once the sequences are removed.
+        const errors = [compileKeyword('\\bERROR\\b', 'build')];
+        assert.equal(analyzeChunks('\u001b[31mERROR\u001b[39m in x\n', 0, errors, []).error, false);
+        assert.equal(analyzeChunks(stripAnsi('\u001b[31mERROR\u001b[39m in x\n'), 0, errors, []).errorLine, 'ERROR in x');
     });
 
     it('uses explicit flags and advances past empty Unicode matches', function(){
@@ -437,7 +486,61 @@ describe('lib/files writeFileAtomic', function(){
     });
 });
 
+describe('lib/config defaults', function(){
+    const { createContext } = require('../../lib/context');
+    const { parseConfig } = require('../../lib/config');
+    const quiet = { log(){}, info(){}, warn(){}, error(){}, green(){}, blue(){} };
+    const configFor = async function(argv){
+        const ctx = createContext();
+        await parseConfig(ctx, quiet, createFiles(quiet), argv);
+        return ctx;
+    };
+
+    it('--dev only listens on this machine unless --network says otherwise; --prod listens on every interface', async function(){
+        assert.equal((await configFor([])).networkExposedTo, '127.0.0.1');
+        assert.equal((await configFor(['--dev'])).networkExposedTo, '127.0.0.1');
+        assert.equal((await configFor(['--dev'])).langFromNetworkAllowed, false);
+        assert.equal((await configFor(['--prod'])).networkExposedTo, '::');
+
+        const lan = await configFor(['--dev', '--network', '0.0.0.0']);
+        assert.equal(lan.networkExposedTo, '0.0.0.0');
+        assert.equal(lan.langFromNetworkAllowed, true);
+    });
+
+    it('the port is freed by default in --dev, and in --prod only with --kill', async function(){
+        assert.equal((await configFor(['--dev'])).killModeOFF, false);
+        assert.equal((await configFor(['--dev', '--no-kill'])).killModeOFF, true);
+        assert.equal((await configFor(['--prod'])).killModeOFF, true);
+        assert.equal((await configFor(['--prod', '--kill'])).killModeOFF, false);
+    });
+});
+
 describe('lib/watch-command', function(){
+    it('suggests "--shell" when Windows refuses a ".cmd" command', { skip: process.platform !== 'win32' && 'Windows only' }, async function(){
+        const { createWatchCommand } = require('../../lib/watch-command');
+        const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'dx-server-cmd-'));
+        const messages = [];
+        const record = function(){ messages.push(Array.from(arguments).join(' ')); };
+        const Console = { log: record, info: record, warn: record, error: record };
+        const ctx = { watchCommandModeON: true, shellModeON: false, shuttingDown: false, watchFolder: folder, mainFolder: folder, watchCommand: 'tool.cmd --flag', watchCommandTimeoutTime: 10 };
+        const watchCommand = createWatchCommand(ctx, Console, createFiles(Console));
+        try {
+            watchCommand.onEvent('change', path.join(folder, 'file.js'));
+            const hint = await new Promise(function(resolve){
+                const check = setInterval(function(){
+                    if(messages.some(function(message){ return message.includes('"--shell"'); })){ clearInterval(check); resolve(true); }
+                }, 20);
+                setTimeout(function(){ clearInterval(check); resolve(false); }, 3000);
+            });
+            assert.ok(hint, messages.join('\n'));
+            assert.ok(messages.some(function(message){ return /EINVAL/.test(message); }), messages.join('\n'));
+        }
+        finally {
+            await watchCommand.stop();
+            fs.rmSync(folder, { recursive: true, force: true });
+        }
+    });
+
     it('stops the process group even when the leader already finished', { skip: process.platform === 'win32' && 'POSIX process groups' }, async function(){
         const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'dx-server-group-'));
         const pidFile = path.join(folder, 'child.pid');

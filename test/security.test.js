@@ -6,7 +6,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { browser, lanIPv4, makeProject, startServer, stopServer, removeDir, request, runSafe } = require('./helpers');
+const { browser, canConnect, lanIPv4, makeProject, startServer, stopServer, removeDir, request, runSafe } = require('./helpers');
 
 const evil = { Origin: 'http://evil.example' };
 const isWindows = process.platform === 'win32';
@@ -241,12 +241,11 @@ describe('/dx-lang', function(){
     }
 
     const lan = lanIPv4();
-    it('another machine of the network is rejected unless "--network" binds a network address', { skip: !lan && 'no IPv4 network address' }, async function(){
+    it('another machine of the network cannot reach --dev unless "--network" binds a network address', { skip: !lan && 'no IPv4 network address' }, async function(){
         const forged = function(port){ return { host: lan, headers: { Host: lan + ':' + port, Origin: 'http://' + lan + ':' + port } }; };
         const byDefault = await startServer(root, ['--dev'], { network: false });
         try {
-            const res = await post(byDefault.port, { dir: 'en', code: 'lan', keys: { a: '1' } }, forged(byDefault.port));
-            assert.equal(res.status, 403);
+            assert.equal(await canConnect(byDefault.port, lan), false, 'the default --dev binding is reachable from the network');
         }
         finally {
             await stopServer(byDefault);

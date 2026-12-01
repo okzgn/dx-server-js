@@ -304,7 +304,8 @@ describe('--built (build ingestion)', function(){
         assert.ok(await waitFor(function(){ return fs.existsSync(file); }), 'build snapshot expected');
         const snapshot = JSON.parse(fs.readFileSync(file, 'utf8'));
         assert.equal(snapshot.state, 'error');
-        assert.match(snapshot.error, /ERROR/);
+        // The detail is the output line of the error, not the keyword that found it.
+        assert.equal(snapshot.error, 'Build failed: ERROR in module');
     });
 });
 

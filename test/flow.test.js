@@ -241,6 +241,39 @@ describe('client script', function(){
             await stopServer(server);
         }
     });
+
+    it('reloads once when a restarted server rejects a stream that was open, and never in a loop', async function(){
+        const server = await startServer(root, ['--dev']);
+        try {
+            const script = (await request(server.port, { path: '/dx-client.js' })).body;
+
+            // While the server is stopped the browser reconnects by itself (CONNECTING): nothing to do.
+            let page = runClient(script);
+            let stream = page.streams[0];
+            stream.onopen();
+            stream.readyState = 0;
+            stream.onerror();
+            page.runTimers();
+            assert.equal(page.reloaded, false);
+
+            // The new process rejects the old token (CLOSED): the page is reloaded to get the new one.
+            stream.readyState = 2;
+            stream.onerror();
+            page.runTimers();
+            assert.equal(page.reloaded, true);
+
+            // A stream rejected before it ever opened is not retried: a rejected page never reloads in a loop.
+            page = runClient(script);
+            stream = page.streams[0];
+            stream.readyState = 2;
+            stream.onerror();
+            page.runTimers();
+            assert.equal(page.reloaded, false);
+        }
+        finally {
+            await stopServer(server);
+        }
+    });
 });
 
 describe('multi-page sites', function(){
@@ -304,6 +337,32 @@ describe('--built keywords', function(){
             assert.ok(await waitFor(function(){ return state() === 'built'; }), server.output());
             server.child.stdin.write('ERROR in ./src/index.ts\n');
             assert.ok(await waitFor(function(){ return state() === 'error'; }), server.output());
+        }
+        finally {
+            await stopServer(server);
+        }
+    });
+
+    it('finds the keywords of colored output and keeps the output line as the error detail', async function(){
+        const server = await startServer(root, ['--built']);
+        const snapshot = function(){
+            try { return JSON.parse(fs.readFileSync(path.join(root, 'dx-server', '_buildStatus.tmp'), 'utf8')); }
+            catch(e){ return {}; }
+        };
+        try {
+            server.child.stdin.write('\u001b[90m10:00:00\u001b[39m \u001b[31m\u001b[1mERROR\u001b[22m\u001b[39m in ./src/app.ts:3:1\n');
+            assert.ok(await waitFor(function(){ return snapshot().error === '10:00:00 ERROR in ./src/app.ts:3:1'; }), JSON.stringify(snapshot()) + '\n' + server.output());
+            assert.equal(state(), 'error');
+
+            // The connecting page (entry point unavailable) shows that line.
+            fs.renameSync(path.join(root, 'www', 'index.html'), path.join(root, 'www', 'index.html.bak'));
+            try {
+                const connecting = await request(server.port, { path: '/', headers: browser });
+                assert.match(connecting.body, /Build error: 10:00:00 ERROR in \.\/src\/app\.ts:3:1/);
+            }
+            finally {
+                fs.renameSync(path.join(root, 'www', 'index.html.bak'), path.join(root, 'www', 'index.html'));
+            }
         }
         finally {
             await stopServer(server);
@@ -389,6 +448,24 @@ describe('custom middleware', function(){
     it('--prod does not start with a middleware that does not export a function', async function(){
         middleware('module.exports = {};');
         await assert.rejects(startServer(root, ['--prod']), /exited \(1\)/);
+    });
+
+    it('--dev reports at startup the middleware that --prod refuses, and serves without it until the file changes', async function(){
+        middleware('module.exports = {};');
+        const server = await startServer(root, ['--dev']);
+        try {
+            assert.match(server.output(), /Cannot load the custom middleware: dx-server\.middleware\.js > the module must export a middleware function/);
+            assert.doesNotMatch(server.output(), /Custom middleware \(re\)loaded/);
+            assert.equal((await request(server.port, { path: '/data' })).body, 'plain extensionless file');
+
+            middleware('module.exports = function(req, res, next){ if(req.path === "/fixed"){ return res.end("fixed"); } next(); };');
+            assert.equal((await request(server.port, { path: '/fixed' })).body, 'fixed');
+            assert.equal(server.output().split('Cannot load the custom middleware').length - 1, 1, 'the error is reported once per version of the file');
+        }
+        finally {
+            await stopServer(server);
+            fs.rmSync(path.join(root, 'dx-server.middleware.js'));
+        }
     });
 
     it('routes starting with "/dx-" that are not internal endpoints reach the middleware', async function(){

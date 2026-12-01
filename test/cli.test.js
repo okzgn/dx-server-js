@@ -30,6 +30,17 @@ describe('invalid command line values', function(){
         }
     });
 
+    it('--dev binds this machine only when --network is not set', async function(){
+        const server = await startServer(root, ['--dev'], { network: false });
+        try {
+            assert.match(server.output(), /exposed to the network: "127\.0\.0\.1"/);
+            assert.doesNotMatch(server.output(), /reachable from the network/);
+        }
+        finally {
+            await stopServer(server);
+        }
+    });
+
     for(const option of ['--root', '--public']){
         it(option + ' with a folder that does not exist exits with 1', async function(){
             const result = await runSafe(root, [option, path.join(root, 'missing-folder')]);
@@ -51,7 +62,7 @@ describe('invalid command line values', function(){
         }
     });
 
-    for(const pair of [['--dev', '--prod'], ['--ssl', '--no-ssl']]){
+    for(const pair of [['--dev', '--prod'], ['--ssl', '--no-ssl'], ['--kill', '--no-kill']]){
         it(pair.join(' ') + ' cannot be used together', async function(){
             const result = await runSafe(root, pair);
             assert.equal(result.status, 1, result.stdout + result.stderr);

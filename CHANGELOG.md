@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.0.0
+
+Safer defaults for servers, and the fixes of a review of 2.4.0. Changes marked **Breaking** alter documented behaviour, so this is a major version.
+
+### Changed
+- **Breaking** `--prod` no longer frees the port by default: when it is busy the server exits with code `1` and explains how to continue (stop the other process, or use the new `--kill` option). A production server could stop another service of the machine (for example a web server listening on port 80). `--dev` still frees it (`--no-kill` disables it); `--kill --no-kill` together exit with code `1`.
+- **Breaking** `--dev` only listens on this machine (`127.0.0.1`) by default: it was reachable from the local network (`::`), with your sources and its endpoints. Use `--network 0.0.0.0` (or a network address) to test from other devices. `--prod` still listens on every interface (`::`).
+- `--dev` checks `dx-server.middleware.js` when it starts, and reports a file that cannot be loaded, also a module that does not export a function. That module was ignored in silence (the log said "(re)loaded"), and `--prod` refuses to start with it: the problem only appeared when deploying. The requests continue without it until the file changes.
+- Build ingestion: the error detail (connecting page, terminal, `_buildStatus.tmp` and `_error.tmp`) is the output line that contains the error (`ERROR in ./src/app.ts:3:1`), instead of the keyword that found it (`\bERROR\b`). A very long line (minified code) is cut around the match.
+
+### Fixed
+- Port: a server on this machine (`--network 127.0.0.1`, now the `--dev` default) did not see a process listening on `::`, `0.0.0.0` or `::1` with the same port on Windows and macOS: both servers listened, and `localhost` reached the other one (a Node.js server started with `app.listen(port)`, for example). The listeners that `localhost` reaches now count as using the port (they are stopped by port-killing). A busy port that is not freed (`--no-kill`, `--prod` without `--kill`, or a process that cannot be stopped) now stops the start with code `1` on every system: it was left to the operating system, and those systems let both servers listen.
+- Build ingestion: terminal escape sequences (colors, hyperlinks) are removed before the output is analyzed, also when a chunk splits them. A colored `ERROR` (some tools color their output even when it is piped, for example on Windows) was not detected by `\bERROR\b`. Your terminal still receives the colored output; `_built.tmp.stdout` keeps the plain text.
+- Live-reload: the open tabs lost the live-reload when DX Server was restarted (the new process has another token, and the event stream was rejected). They now reload themselves once when the server answers again. A tab whose stream is rejected before it ever opened is not reloaded, so a page never reloads in a loop. The tabs that are open when `--dev` stops (`SIGTERM`/`SIGINT`) are recorded, so starting it again within a minute does not open another tab.
+- `--watch-command` on Windows: a `.cmd` or `.bat` command without `--shell` (Node.js refuses to start it: `spawn EINVAL`) now prints the hint to use `--shell`.
+
 ## 2.4.0
 
 This version applies a full technical review of DX Server. Some changes alter documented behaviour (marked **Breaking**): invalid values now stop the server instead of falling back to another place, and some defaults are safer.

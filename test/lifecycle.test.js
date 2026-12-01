@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 
-const { makeProject, startServer, stopServer, removeDir, sleep, waitFor } = require('./helpers');
+const { makeProject, startServer, stopServer, removeDir, sleep, waitFor, openLiveReload } = require('./helpers');
 
 // On Windows a "signal" sent to a child process always terminates it at once (no handlers run).
 const posixOnly = process.platform === 'win32' && 'signals cannot be handled on Windows';
@@ -59,6 +59,42 @@ describe('shutdown (SIGTERM / SIGINT)', function(){
             assert.equal(await exited, 0);
             assert.ok(await waitFor(function(){ return server.output().includes('END'); }, 2000));
             assert.equal(server.output().split('Shutting down...').length - 1, 1);
+        }
+        finally {
+            await stopServer(server);
+        }
+    });
+
+    it('--dev remembers the tabs open when it stops (they reload themselves), so the next start opens no other', { skip: posixOnly }, async function(){
+        const reference = path.join(root, 'dx-server', '_browserOpen.tmp');
+        const stop = function(server){
+            const exited = new Promise(function(resolve){
+                server.child.removeAllListeners('exit');
+                server.child.once('exit', resolve);
+            });
+            server.child.kill('SIGTERM');
+            return exited;
+        };
+
+        let server = await startServer(root, ['--dev']);
+        const stream = await openLiveReload(server.port);
+        try {
+            assert.ok(await waitFor(function(){ return stream.messages.includes('1'); }));
+            fs.rmSync(reference, { force: true });
+            assert.equal(await stop(server), 0);
+            assert.ok(Date.now() - Number(fs.readFileSync(reference, 'utf8')) < 5000, 'the open tab was not recorded');
+        }
+        finally {
+            stream.request.destroy();
+            await stopServer(server);
+        }
+
+        // Without open tabs, the next stop removes it.
+        server = await startServer(root, ['--dev']);
+        try {
+            assert.ok(fs.existsSync(reference), 'a recent reference is kept when the server starts');
+            assert.equal(await stop(server), 0);
+            assert.equal(fs.existsSync(reference), false);
         }
         finally {
             await stopServer(server);

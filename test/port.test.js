@@ -32,26 +32,41 @@ async function freePortPair(){
     throw new Error('No free ports found.');
 }
 
-function listenIn(port){
+// A process listening on the port (on "127.0.0.1" by default), or null when it cannot listen on that address.
+function listenIn(port, host){
     return new Promise(function(resolve, reject){
-        const child = spawn(process.execPath, ['-e', 'require("net").createServer().listen(' + port + ', "127.0.0.1", function(){ console.log("ready"); });'], { stdio: ['ignore', 'pipe', 'ignore'] });
+        const child = spawn(process.execPath, ['-e', 'require("net").createServer().listen(' + port + ', "' + (host || '127.0.0.1') + '", function(){ console.log("ready"); });'], { stdio: ['ignore', 'pipe', 'ignore'] });
         child.stdout.once('data', function(){ resolve(child); });
         child.once('error', reject);
+        child.once('exit', function(){ resolve(null); });
     });
 }
 
-describe('freeing the port (without --no-kill)', function(){
+describe('freeing the port (--dev, or --prod --kill)', function(){
     let root;
     before(function(){ root = makeProject(); });
     after(function(){ removeDir(root); });
 
     it('starts on a free port, without killing anything', async function(){
-        const server = await startServer(root, ['--prod'], { kill: true });
+        const server = await startServer(root, ['--prod', '--kill'], { kill: true });
         try {
             assert.doesNotMatch(server.output(), /Ending process|Cannot stop/);
         }
         finally {
             await stopServer(server);
+        }
+    });
+
+    it('--prod never stops the process that uses the port unless --kill', async function(){
+        const [port] = await freePortPair();
+        const service = await listenIn(port);
+        try {
+            await assert.rejects(startServer(root, ['--prod'], { kill: true, port: port }), /exited \(1\)[\s\S]*PORT IN USE[\s\S]*"--kill"/);
+            assert.equal(service.exitCode, null, 'the process of the port was stopped');
+            assert.equal(service.signalCode, null, 'the process of the port was stopped');
+        }
+        finally {
+            service.kill();
         }
     });
 
@@ -61,7 +76,7 @@ describe('freeing the port (without --no-kill)', function(){
         const decoy = await listenIn(prefixed);
         let server;
         try {
-            server = await startServer(root, ['--prod'], { kill: true, port: port });
+            server = await startServer(root, ['--prod', '--kill'], { kill: true, port: port });
             assert.match(server.output(), /Ending process on port/);
             assert.ok(await waitFor(function(){ return victim.exitCode !== null || victim.signalCode !== null; }, 5000), 'the process of the port was not stopped');
             assert.equal(decoy.exitCode, null, 'a process of another port (same prefix) was stopped');
@@ -73,6 +88,28 @@ describe('freeing the port (without --no-kill)', function(){
             decoy.kill();
         }
     });
+
+    for(const wildcard of ['0.0.0.0', '::']){
+        it('a server on this machine never shares the port with a listener on "' + wildcard + '" ("localhost" reaches it)', { skip: !toolAvailable && 'no lsof/ss' }, async function(t){
+            const [port] = await freePortPair();
+            const other = await listenIn(port, wildcard);
+            if(!other){ return t.skip('cannot listen on ' + wildcard); }
+            let server;
+            try {
+                // Without port-killing the start stops (Windows and macOS would let both servers listen).
+                await assert.rejects(startServer(root, ['--dev'], { port: port }), /exited \(1\)[\s\S]*PORT IN USE/);
+                assert.equal(other.exitCode, null, 'the process of the port was stopped with --no-kill');
+
+                // With port-killing ("--dev"), that process is stopped.
+                server = await startServer(root, ['--dev'], { kill: true, port: port });
+                assert.ok(await waitFor(function(){ return other.exitCode !== null || other.signalCode !== null; }, 5000), 'the process of the port was not stopped');
+            }
+            finally {
+                await stopServer(server);
+                other.kill();
+            }
+        });
+    }
 
     it('validates custom certificates before freeing the port', async function(){
         const [port] = await freePortPair();
