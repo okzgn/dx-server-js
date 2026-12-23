@@ -2,7 +2,7 @@
 
 // Generates the documentation pages of the site ("www/docs/") from README.md: "npm run docs". Each "###" of the README is
 // a page, grouped by its "##", and each "####" is a section of that page. The header and the footer are those of
-// "www/index.html", so they are written once.
+// "www/index.html", so they are written once. Each page also has its Markdown ("index.md"), which its "Copy page" copies.
 
 const fs = require('fs');
 const path = require('path');
@@ -15,6 +15,11 @@ const repository = 'https://github.com/okzgn/dx-server-js';
 const optionsPage = 'command-line';
 // The ids of the elements that "www/site.js" adds to the pages.
 const scriptIds = ['search', 'search-results', 'filter'];
+// The icons of the notes, drawn with a line in a square of 16.
+const noteIcons = {
+    warning: 'M8 2.5l6 10.5H2zM8 6.5v3M8 11.2v.1',
+    tip: 'M6 13.5h4M6.2 11.2c0-1.7-2-2.4-2-4.9a3.8 3.8 0 0 1 7.6 0c0 2.5-2 3.2-2 4.9z'
+};
 
 function escapeHTML(text){
     return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -45,6 +50,11 @@ function codeWords(text, limit){
     }).join('');
 }
 
+// The commands. The style sheet writes the "$" before each one, so it is never copied.
+function commandLines(text){
+    return text.split(/(?<=\n)/).map(function(line){ return '<span class="run">' + codeWords(line) + '</span>'; }).join('');
+}
+
 // Code inside a text. "phrase" is the one that can continue in the next line: it has spaces, or a very long word.
 function inlineCode(text){
     const isPhrase = text.includes(' ') || text.length > longestWord;
@@ -55,13 +65,20 @@ function splitRow(line){
     return line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(function(cell){ return cell.trim(); });
 }
 
-// The README as pages: { title, slug, group, blocks }. A block is a heading, a paragraph, a list, a table, a quote or code.
+// The README as pages: { title, slug, group, blocks, source }. A block is a heading, a paragraph, a list, a table, a quote
+// or code. "source" is the Markdown of the page.
 function parse(markdown){
     const pages = [];
     const lines = markdown.split(/\r?\n/);
     let group = '';
     // The introduction is only for the README: the site has its own home page.
     let index = lines.findIndex(function(line){ return line.startsWith('## '); });
+    let start = index;
+
+    const endPage = function(){
+        if(pages.length){ pages[pages.length - 1].source = lines.slice(start, index).join('\n').trim(); }
+        start = index + 1;
+    };
 
     const linesWhile = function(expression){
         const taken = [];
@@ -76,17 +93,19 @@ function parse(markdown){
 
         if(heading){
             const text = heading[2];
+            if(heading[1].length < 4){ endPage(); }
             if(heading[1].length === 2){ group = text; }
             else if(heading[1].length === 3){ pages.push({ title: plainText(text), slug: slugOf(text), group, blocks: [] }); }
             else { blocks.push({ type: 'heading', text, slug: slugOf(text) }); }
             index++;
         }
         else if(line.startsWith('```')){
-            const language = line.slice(3).trim();
+            // "```json package.json": the language, and the name of the file.
+            const [language, file] = line.slice(3).trim().split(' ');
             index++;
             const code = linesWhile(/^(?!```)/);
             index++;
-            blocks.push({ type: 'code', language, text: code.join('\n') });
+            blocks.push({ type: 'code', language, file, text: code.join('\n') });
         }
         else if(line.startsWith('|')){
             const rows = linesWhile(/^\|/).map(splitRow);
@@ -105,6 +124,7 @@ function parse(markdown){
         }
         else { index++; }
     }
+    endPage();
     return pages;
 }
 
@@ -192,7 +212,8 @@ function createRenderer(pages){
     const quote = function(block, page){
         const match = /^\S+ \*\*(Warning|Tip):\*\* (.)(.*)$/u.exec(block.text);
         if(!match){ throw new Error('Unknown kind of note in README.md: ' + block.text); }
-        return '<aside class="note ' + match[1].toLowerCase() + '"><strong>' + match[1] + '</strong><p>' + inline(match[2].toUpperCase() + match[3], page) + '</p></aside>';
+        const kind = match[1].toLowerCase();
+        return '<aside class="note ' + kind + '"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="' + noteIcons[kind] + '"/></svg><strong>' + match[1] + '</strong><p>' + inline(match[2].toUpperCase() + match[3], page) + '</p></aside>';
     };
 
     const render = {
@@ -208,7 +229,9 @@ function createRenderer(pages){
         code: function(block){
             // A long command continues in the next line, as in a terminal. A file keeps its lines.
             const isTerminal = block.language === 'bash' || block.language === 'console';
-            return '<pre class="' + (isTerminal ? 'terminal' : 'file') + '" tabindex="0"><code>' + (isTerminal ? codeWords(block.text) : highlight(block.text, block.language)) + '</code></pre>';
+            const code = block.language === 'bash' ? commandLines(block.text) : (isTerminal ? codeWords(block.text) : highlight(block.text, block.language));
+            const pre = '<pre class="' + (isTerminal ? 'terminal' : 'file') + '" tabindex="0"><code>' + code + '</code></pre>';
+            return block.file ? '<figure class="code"><figcaption>' + escapeHTML(block.file) + '</figcaption>' + pre + '</figure>' : pre;
         }
     };
 
@@ -251,6 +274,14 @@ function headerOf(home, toRoot, page, pages){
     return header.replace(link, function(){ return link + ' aria-current="' + (isOptions || page === pages[0] ? 'page' : 'true') + '"'; });
 }
 
+// The Markdown of a page, to use it outside of the site: its links have the whole URL.
+function markdownOf(page){
+    const source = page.source.replace(/^####/gm, '##').replace(/\]\((?!https?:)([^)]+)\)/g, function(match, target){
+        return '](' + repository + (target.startsWith('#') ? '' : '/blob/main/') + target + ')';
+    });
+    return '# DX Server ' + version + ': ' + page.title + '\n\n' + source + '\n';
+}
+
 function descriptionOf(page){
     const paragraph = page.blocks.find(function(block){ return block.type === 'paragraph'; });
     return plainText(paragraph.text).replace(/:$/, '.');
@@ -291,10 +322,12 @@ function pageHTML(page, pages, renderer, home){
 <meta property="og:site_name" content="DX Server">
 <meta property="og:title" content="${escapeHTML(page.title)} · DX Server">
 <meta property="og:description" content="${escapeHTML(descriptionOf(page))}">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#ebebeb" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="${toRoot}favicon.svg" type="image/svg+xml">
+<link rel="alternate" href="index.md" type="text/markdown">
+<link rel="preload" href="${toRoot}fonts/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="${toRoot}fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${toRoot}site.css">
 <script src="${toRoot}site.js"></script>
 </head>
@@ -310,7 +343,10 @@ ${navigation(page, pages, renderer, sectionLinks)}
 </nav>
 <main id="content" tabindex="-1">
 <article>
+<div class="head">
+<p>${escapeHTML(page.group)}</p>
 <h1>${escapeHTML(page.title)}</h1>
+</div>
 ${renderer.page(page)}
 </article>
 <p class="edit">Is something wrong or missing? <a href="${repository}/edit/main/README.md">Edit this page</a></p>
@@ -352,7 +388,9 @@ function searchIndex(pages){
                 if(option){ entries.push({ page: page.title, title: plainText(row[0]), url: url + '#' + option, text: plainText(row[2]) }); }
                 else { entry.text += ' ' + plainText(row.join(' ')); }
             }
-            entry.text += ' ' + plainText(block.text || (block.items || []).join(' '));
+            // A note without its emoji.
+            const text = block.type === 'quote' ? block.text.replace(/^\S+ /, '') : block.text;
+            entry.text += ' ' + plainText(text || (block.items || []).join(' '));
         }
     }
     return '[\n' + entries.map(function(entry){
@@ -369,6 +407,7 @@ function build(){
     const files = { 'search.json': searchIndex(pages) };
     for(const page of pages){
         files[folderOf(page, pages) + 'index.html'] = pageHTML(page, pages, renderer, home);
+        files[folderOf(page, pages) + 'index.md'] = markdownOf(page);
     }
     return files;
 }

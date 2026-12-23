@@ -43,7 +43,7 @@ npm install -D dx-server-js
 
 DX Server serves the `www` folder. Save this as `www/index.html`:
 
-```html
+```html www/index.html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -68,7 +68,7 @@ Your browser opens `http://localhost:8080`. Edit `index.html`, save it, and the 
 
 #### 4. Keep the commands in `package.json`
 
-```json
+```json package.json
 {
   "scripts": {
     "dev": "dx-server-js",
@@ -217,7 +217,7 @@ Each list replaces its default one. See [how patterns are written](#patterns).
 
 To share the rules with your team, save them in a file:
 
-```json
+```json build-rules.json
 {
   "error": [
     "/\\bERROR\\b/i",
@@ -318,7 +318,7 @@ A name that is not a status, and the statuses that cannot have a body (`204`, `2
 
 Create `dx-server.middleware.js` in the root of your project. It is an Express middleware that sees every request before the files:
 
-```javascript
+```javascript dx-server.middleware.js
 module.exports = function(req, res, next){
     if(req.path === '/api/user'){
         return res.json({ name: 'Ada' });
@@ -333,7 +333,7 @@ In `--dev` you can create, edit or delete the file without restarting the server
 
 Your page and your API share the origin, so there is no CORS to configure:
 
-```javascript
+```javascript dx-server.middleware.js
 const http = require('http');
 
 module.exports = function(req, res, next){
@@ -358,7 +358,7 @@ Bodies reach your middleware without being parsed, so you can stream them. To re
 
 #### Change a header
 
-```javascript
+```javascript dx-server.middleware.js
 module.exports = function(req, res, next){
     res.setHeader('X-Robots-Tag', 'noindex');
     next();
@@ -371,7 +371,7 @@ module.exports = function(req, res, next){
 
 Use `export default` in a project with `"type": "module"`:
 
-```javascript
+```javascript dx-server.middleware.js
 export default function(req, res, next){
     next();
 }
@@ -704,7 +704,7 @@ The console of the browser says `violates the following Content Security Policy 
 
 For your own policy, use `--no-csp` and set the header in your [middleware](#custom-middleware):
 
-```javascript
+```javascript dx-server.middleware.js
 const policy = "default-src 'self'; script-src 'self' https://cdn.example.com";
 
 module.exports = function(req, res, next){
@@ -816,9 +816,9 @@ npm test
 *   `bin/index.js` only starts the program. The code is in `lib/`, with a module for each part: configuration, HTTPS, port, live reload, ingestion, watcher, routing.
 *   `lib/client/` is the code that runs in the browser. It is written in ES5, for old browsers.
 *   `test/` has unit tests and tests that start real servers on free ports. `DX_SERVER_BIN` runs them against another build of DX Server.
-*   `www/` is the documentation site. `node bin/index.js --no-bundler` opens it.
+*   `www/` is the documentation site. `node bin/index.js --no-bundler` opens it. The typefaces of `www/fonts/` have their own license, next to them.
 
-**This file is the source of the documentation.** The pages of `www/docs/` are generated from it: after editing it, run `npm run docs` and commit the result. A test fails if you forget it.
+**This file is the source of the documentation.** The pages of `www/docs/` are generated from it: after editing it, run `npm run docs` and commit the result. A test fails if you forget it. The first line of a code block can have the name of its file after the language, such as `json package.json`.
 
 The tests run on Linux, Windows and macOS, with Node.js 22.22, 24 and 26, in each push and pull request.
 

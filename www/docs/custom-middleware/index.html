@@ -10,10 +10,12 @@
 <meta property="og:site_name" content="DX Server">
 <meta property="og:title" content="Custom middleware · DX Server">
 <meta property="og:description" content="Create dx-server.middleware.js in the root of your project. It is an Express middleware that sees every request before the files.">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#ebebeb" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="alternate" href="index.md" type="text/markdown">
+<link rel="preload" href="../../fonts/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../site.css">
 <script src="../../site.js"></script>
 </head>
@@ -24,8 +26,8 @@
 <nav aria-label="Main">
 <a href="../../docs/" aria-current="true">Docs</a>
 <a href="../../docs/command-line/">Command line</a>
-<a class="wide" href="https://github.com/okzgn/dx-server-js">GitHub</a>
 </nav>
+<a class="tool github" href="https://github.com/okzgn/dx-server-js" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a>
 </header>
 <div class="bar"><button type="button" popovertarget="pages">Menu</button><span>Guides</span></div>
 <div class="columns">
@@ -72,18 +74,21 @@
 </nav>
 <main id="content" tabindex="-1">
 <article>
+<div class="head">
+<p>Guides</p>
 <h1>Custom middleware</h1>
+</div>
 <p>Create <code>dx-server.middleware.js</code> in the root of your project. It is an Express middleware that sees every request before the files:</p>
-<pre class="file" tabindex="0"><code><b>module</b>.exports = <b>function</b>(req, res, next){
+<figure class="code"><figcaption>dx-server.middleware.js</figcaption><pre class="file" tabindex="0"><code><b>module</b>.exports = <b>function</b>(req, res, next){
     <b>if</b>(req.path === <span>'/api/user'</span>){
         <b>return</b> res.json({ name: <span>'Ada'</span> });
     }
     next();
-};</code></pre>
+};</code></pre></figure>
 <p>In <a class="option" href="../command-line/#dev"><code>--dev</code></a> you can create, edit or delete the file without restarting the server. Between changes the module stays loaded, so its variables keep their values, like in <a class="option" href="../command-line/#prod"><code>--prod</code></a>. The modules that it requires are not reloaded.</p>
 <h2 id="proxy-an-api"><a class="self" href="#proxy-an-api">Proxy an API</a></h2>
 <p>Your page and your API share the origin, so there is no CORS to configure:</p>
-<pre class="file" tabindex="0"><code><b>const</b> http = require(<span>'http'</span>);
+<figure class="code"><figcaption>dx-server.middleware.js</figcaption><pre class="file" tabindex="0"><code><b>const</b> http = require(<span>'http'</span>);
 
 <b>module</b>.exports = <b>function</b>(req, res, next){
     <b>if</b>(!req.path.startsWith(<span>'/api/'</span>)){ <b>return</b> next(); }
@@ -100,19 +105,19 @@
     });
     request.on(<span>'error'</span>, <b>function</b>(){ res.status(502).end(); });
     req.pipe(request);
-};</code></pre>
+};</code></pre></figure>
 <p>Bodies reach your middleware without being parsed, so you can stream them. To read JSON, install Express in your project and use <code>express.json()</code>.</p>
 <h2 id="change-a-header"><a class="self" href="#change-a-header">Change a header</a></h2>
-<pre class="file" tabindex="0"><code><b>module</b>.exports = <b>function</b>(req, res, next){
+<figure class="code"><figcaption>dx-server.middleware.js</figcaption><pre class="file" tabindex="0"><code><b>module</b>.exports = <b>function</b>(req, res, next){
     res.setHeader(<span>'X-Robots-Tag'</span>, <span>'noindex'</span>);
     next();
-};</code></pre>
+};</code></pre></figure>
 <p><code>res.setHeader</code> also replaces any of the <a href="../security-headers/">security headers</a>.</p>
 <h2 id="es-modules"><a class="self" href="#es-modules">ES modules</a></h2>
 <p>Use <code class="phrase"><span>export</span> <span>default</span></code> in a project with <code class="phrase"><span>&quot;type&quot;:</span> <span>&quot;module&quot;</span></code>:</p>
-<pre class="file" tabindex="0"><code><b>export</b> <b>default</b> <b>function</b>(req, res, next){
+<figure class="code"><figcaption>dx-server.middleware.js</figcaption><pre class="file" tabindex="0"><code><b>export</b> <b>default</b> <b>function</b>(req, res, next){
     next();
-}</code></pre>
+}</code></pre></figure>
 <p>Or fix the format with the extension: <code>dx-server.middleware.cjs</code> or <code>dx-server.middleware.mjs</code>. The first file that exists is loaded, in this order: <code>.js</code>, <code>.cjs</code>, <code>.mjs</code>.</p>
 <h2 id="errors"><a class="self" href="#errors">Errors</a></h2>
 <table role="table">
@@ -159,13 +164,13 @@
 </div>
 </div>
 <footer class="bottom">
-<div class="wedge" aria-hidden="true"></div>
 <p>MIT License. Copyright © 2026 <a href="https://okzgn.com">OKZGN</a></p>
 <nav aria-label="Project">
 <a href="../../docs/">Docs</a>
+<a href="https://github.com/okzgn/dx-server-js">GitHub</a>
+<a href="https://www.npmjs.com/package/dx-server-js">npm</a>
 <a href="https://github.com/okzgn/dx-server-js/blob/main/CHANGELOG.md">Changelog</a>
 <a href="https://github.com/okzgn/dx-server-js/blob/main/SECURITY.md">Security</a>
-<a href="https://www.npmjs.com/package/dx-server-js">npm</a>
 <a href="https://github.com/okzgn/dx-server-js/issues">Issues</a>
 </nav>
 </footer>

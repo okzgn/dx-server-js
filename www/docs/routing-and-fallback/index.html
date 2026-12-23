@@ -10,10 +10,12 @@
 <meta property="og:site_name" content="DX Server">
 <meta property="og:title" content="Routing and fallback · DX Server">
 <meta property="og:description" content="A request for a page and a request for a file are different things, and DX Server tells them apart by the path and the Accept header.">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#ebebeb" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="alternate" href="index.md" type="text/markdown">
+<link rel="preload" href="../../fonts/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../site.css">
 <script src="../../site.js"></script>
 </head>
@@ -24,8 +26,8 @@
 <nav aria-label="Main">
 <a href="../../docs/" aria-current="true">Docs</a>
 <a href="../../docs/command-line/">Command line</a>
-<a class="wide" href="https://github.com/okzgn/dx-server-js">GitHub</a>
 </nav>
+<a class="tool github" href="https://github.com/okzgn/dx-server-js" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a>
 </header>
 <div class="bar"><button type="button" popovertarget="pages">Menu</button><span>Guides</span></div>
 <div class="columns">
@@ -67,7 +69,10 @@
 </nav>
 <main id="content" tabindex="-1">
 <article>
+<div class="head">
+<p>Guides</p>
 <h1>Routing and fallback</h1>
+</div>
 <p>A request for a page and a request for a file are different things, and DX Server tells them apart by the path and the <code>Accept</code> header.</p>
 <table role="table">
 <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Request</th><th scope="col" role="columnheader">Response</th></tr></thead>
@@ -84,7 +89,7 @@
 <p><code>index.html</code> is kept in memory and read again when it changes.</p>
 <h2 id="the-fallback-file"><a class="self" href="#the-fallback-file">The fallback file</a></h2>
 <p>The fallback is <code>404.html</code> of the public folder, if it exists. <a class="option" href="../command-line/#fallback"><code>--fallback</code></a> chooses another file of that folder, and <strong>the name of the file is the HTTP status</strong>:</p>
-<pre class="terminal" tabindex="0"><code><span>npx</span> <span>dx-server-js</span> <span>--prod</span> <span>--fallback</span> <span>403.html</span></code></pre>
+<pre class="terminal" tabindex="0"><code><span class="run"><span>npx</span> <span>dx-server-js</span> <span>--prod</span> <span>--fallback</span> <span>403.html</span></span></code></pre>
 <ul>
 <li><code>404.html</code> answers <code class="phrase"><span>404</span> <span>Not</span> <span>Found</span></code>.</li>
 <li><code>403.html</code> answers <code class="phrase"><span>403</span> <span>Forbidden</span></code>.</li>
@@ -108,13 +113,13 @@
 </div>
 </div>
 <footer class="bottom">
-<div class="wedge" aria-hidden="true"></div>
 <p>MIT License. Copyright © 2026 <a href="https://okzgn.com">OKZGN</a></p>
 <nav aria-label="Project">
 <a href="../../docs/">Docs</a>
+<a href="https://github.com/okzgn/dx-server-js">GitHub</a>
+<a href="https://www.npmjs.com/package/dx-server-js">npm</a>
 <a href="https://github.com/okzgn/dx-server-js/blob/main/CHANGELOG.md">Changelog</a>
 <a href="https://github.com/okzgn/dx-server-js/blob/main/SECURITY.md">Security</a>
-<a href="https://www.npmjs.com/package/dx-server-js">npm</a>
 <a href="https://github.com/okzgn/dx-server-js/issues">Issues</a>
 </nav>
 </footer>

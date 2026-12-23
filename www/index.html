@@ -9,10 +9,11 @@
 <meta property="og:site_name" content="DX Server">
 <meta property="og:title" content="DX Server: the server that reads your build">
 <meta property="og:description" content="A development and production server for frontend projects. It reloads the browser when your build finishes, and tells you when it fails.">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#ebebeb" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
 <script src="site.js"></script>
 <script src="home.js" defer></script>
@@ -24,100 +25,153 @@
 <nav aria-label="Main">
 <a href="docs/">Docs</a>
 <a href="docs/command-line/">Command line</a>
-<a class="wide" href="https://github.com/okzgn/dx-server-js">GitHub</a>
 </nav>
+<a class="tool github" href="https://github.com/okzgn/dx-server-js" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a>
 </header>
 
 <main id="content" tabindex="-1">
 <section class="hero">
-<div class="intro">
 <h1>The server that reads your build</h1>
+<div class="intro">
 <p>DX Server serves your project, reloads the browser when the build finishes, and tells you when it fails. With any bundler, or without one.</p>
-<pre class="terminal"><code>npm install -D <span>dx-server-js</span>
-npx <span>dx-server-js</span></code></pre>
+<div class="actions">
+<a class="button" href="docs/">Get started</a>
+<pre class="terminal"><code class="run">npm install -D <span>dx-server-js</span></code></pre>
+</div>
 <p class="needs">It needs Node.js 22.22.0 or higher.</p>
-<p class="actions"><a class="button" href="docs/">Get started</a><a href="#command">Build your command</a></p>
 </div>
 
-<div class="bench" id="bench">
-<div class="window black">
-<p class="title">Terminal</p>
+<div class="bench stepped" id="bench" data-state="built">
+<div class="window shell">
+<p class="title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 4.5 6.5 8 3 11.5M8.5 12H13"/></svg>Terminal</p>
 <div class="screen" id="bench-terminal" role="log" aria-label="Terminal of the example" tabindex="0"><p class="typed">npm run build:watch | npx dx-server-js --built</p>
 <p>LISTENING on port: 8080 exposed to the network: "127.0.0.1"</p>
-<p>compiled successfully in 214 ms</p>
-<p class="server">DX Server Build result: built</p></div>
+<p>Compiling...</p>
+<p class="server">DX Server Build result: compilation</p>
+<p>compiled successfully in 212 ms</p>
+<p class="server">DX Server Build result: built</p>
+<p class="server">/dx-update Frontend reloaded.</p></div>
 </div>
-<div class="window white">
-<p class="title"><span class="address">localhost:8080</span><span class="state" id="bench-state" data-state="built">built</span></p>
+<div class="pipe" aria-hidden="true"><i></i><svg viewBox="0 0 28 24" width="28" height="24"><path class="tone-1" d="M0 0h7v24H0z"/><path class="tone-2" d="M7 0h7v24H7z"/><path class="tone-3" d="M14 1.4A12 12 0 0 1 21 7v10a12 12 0 0 1-7 5.6z"/><path class="tone-4" d="M21 7a12 12 0 0 1 0 10z"/></svg><i></i></div>
+<div class="window web">
+<p class="title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2v3h-3"/></svg><span class="address">localhost:8080</span><span class="state" id="bench-state" data-state="built">built</span></p>
 <div class="screen" id="bench-page">
 <div class="app"><p class="app-title">My app</p><p>Version <span id="bench-version">12</span></p><i></i><i></i><i></i></div>
 <div class="waiting" hidden><p>DX Server</p><p id="bench-reason"></p><p>( www/index.html )</p></div>
 </div>
 </div>
+<p class="caption" id="bench-caption" role="status">The bundler prints to DX Server, and DX Server tells the browser when to reload.</p>
 <div class="controls" id="bench-controls" hidden>
 <button type="button" data-play="save">Save a change</button>
 <button type="button" data-play="break">Break the build</button>
 <button type="button" data-play="restart">Restart the server</button>
-<label><input type="checkbox" id="bench-empties"> The bundler empties the folder first</label>
+<label><input type="checkbox" id="bench-empties">The bundler empties the folder first</label>
 </div>
-<p class="caption" id="bench-caption" role="status">The bundler prints to DX Server, and DX Server tells the browser when to reload.</p>
 </div>
 </section>
-<div class="wedge" aria-hidden="true"></div>
 
 <section class="command" id="command">
-<div>
+<div class="heading">
 <h2>Build your command</h2>
 <p>There is no configuration file. Describe your project and copy the result.</p>
 </div>
+<div class="panel">
 <form id="builder" autocomplete="off" hidden>
 <fieldset>
 <legend>What do you want to do?</legend>
-<label><input type="radio" name="mode" value="dev" checked>Develop</label>
-<label><input type="radio" name="mode" value="prod">Serve in production</label>
+<label><input type="radio" name="mode" value="dev" checked>Develop<small>The page reloads as you work</small></label>
+<label><input type="radio" name="mode" value="prod">Serve in production<small>Compressed, cached and strict</small></label>
 </fieldset>
 <fieldset id="builder-build">
 <legend>How is it built?</legend>
-<label><input type="radio" name="build" value="none" checked>It has no build</label>
-<label><input type="radio" name="build" value="pipe">Bundler in watch mode</label>
-<label><input type="radio" name="build" value="command">A build command</label>
+<label><input type="radio" name="build" value="none" checked>No build<small>Plain HTML, CSS and JavaScript</small></label>
+<label><input type="radio" name="build" value="pipe">Watch mode<small>A bundler that keeps running</small></label>
+<label><input type="radio" name="build" value="command">One command<small>It builds once, and ends</small></label>
 </fieldset>
 <fieldset>
 <legend>Who can open it?</legend>
-<label><input type="radio" name="network" value="machine" checked>Only this machine</label>
-<label><input type="radio" name="network" value="all">Other devices too</label>
+<label><input type="radio" name="network" value="machine" checked>Only this machine<small>The safe choice</small></label>
+<label><input type="radio" name="network" value="all">Other devices too<small>A phone, or another computer</small></label>
 </fieldset>
 <div class="fields">
 <label>Folder to serve<input type="text" id="builder-public" value="www" spellcheck="false"></label>
 <label>Port<input type="text" id="builder-port" inputmode="numeric" placeholder="8080" aria-describedby="builder-port-error"></label>
+<p class="error" id="builder-port-error" role="alert"></p>
 <label class="check"><input type="checkbox" id="builder-ssl">HTTPS</label>
 <label class="check"><input type="checkbox" id="builder-csp">Scripts from a CDN</label>
 </div>
-<p class="error" id="builder-port-error" role="alert"></p>
 </form>
 <noscript><p>The form needs JavaScript. <a href="docs/choose-a-setup/">Choose a setup</a> has the command for each kind of project.</p></noscript>
 <div class="result">
-<pre class="terminal"><code id="builder-command" aria-live="polite">npx <span>dx-server-js</span> <span>--no-bundler</span></code></pre>
+<pre class="terminal"><code class="run" id="builder-command" aria-live="polite">npx <span>dx-server-js</span> <span>--no-bundler</span></code></pre>
 <dl id="builder-reasons"><div><dt><a href="docs/command-line/#no-bundler">--no-bundler</a></dt><dd>Reloads the page when any file changes.</dd></div></dl>
+<p>Or keep it in your project, and start it with <code id="builder-run">npm run dev</code></p>
+<figure class="code"><figcaption>package.json</figcaption><pre class="terminal"><code id="builder-script">"scripts": {
+<span class="long">  "dev": "dx-server-js --no-bundler"
+</span>}</code></pre></figure>
+</div>
 </div>
 </section>
 
-<section class="scale">
+<section class="features">
+<div class="heading">
 <h2>What it does</h2>
+<p>Each part works on its own. Turn on the ones that your project needs.</p>
+</div>
 <ul>
-<li><a href="docs/live-reload/"><strong>Live reload</strong><span>The open tabs reload when there is something new, also after the server restarts.</span></a></li>
-<li><a href="docs/build-ingestion/"><strong>Build ingestion</strong><span>Pipe your bundler into it. It knows if the build is running, finished or broken, and keeps the last good page.</span></a></li>
-<li><a href="docs/watch-commands/"><strong>Watch commands</strong><span>Runs a linter or a compiler when your files change, and stops the previous run first.</span></a></li>
-<li><a href="docs/routing-and-fallback/"><strong>Routing</strong><span>Gives your router the paths it handles, serves folders with their own page, and answers 404 for missing files.</span></a></li>
-<li><a href="docs/custom-middleware/"><strong>Custom middleware</strong><span>One Express file to mock an API, proxy it or change a header. It loads again when you save it.</span></a></li>
-<li><a href="docs/https/"><strong>HTTPS</strong><span>One option creates the certificate. Trust its authority once and the browser warning is gone.</span></a></li>
-<li><a href="docs/translation-files/"><strong>Translation files</strong><span>Your own page can save its texts to disk while you develop, and never deletes a key.</span></a></li>
-<li><a href="docs/development-and-production/#run-it-in-production"><strong>Production</strong><span>Compression, caching, strict headers and a clean shutdown. By default it writes nothing to disk.</span></a></li>
+<li><a href="docs/build-ingestion/">
+<div class="show reads" aria-hidden="true">
+<p><small>Your bundler prints</small><small>DX Server reads</small><small>The browser</small></p>
+<p><code>Compiling...</code><span class="state" data-state="compilation">compilation</span><span>waits</span></p>
+<p><code>ERROR in ./src/app.js:3:1</code><span class="state" data-state="error">error</span><span>keeps the last good page</span></p>
+<p><code>compiled successfully in 212 ms</code><span class="state" data-state="built">built</span><span>reloads</span></p>
+</div>
+<h3>Build ingestion</h3>
+<p>Pipe your bundler into it. It knows if the build is running, finished or broken, and keeps the last good page.</p>
+</a></li>
+<li><a href="docs/live-reload/">
+<div class="show" aria-hidden="true"><svg class="tabs" viewBox="0 0 264 148" width="264" height="148"><g><rect x="66.5" y="6.5" width="150" height="100" rx="7"/><path d="M66.5 25.5h150"/><circle cx="77" cy="16" r="2"/><circle cx="85" cy="16" r="2"/></g><g><rect x="24.5" y="32.5" width="150" height="100" rx="7"/><path d="M24.5 51.5h150"/><circle cx="35" cy="42" r="2"/><circle cx="43" cy="42" r="2"/></g><g><rect x="192.5" y="54.5" width="46" height="86" rx="9"/><path d="M209.5 62.5h12"/></g><path class="strong" d="M112 91.5a12.5 12.5 0 1 1-4-9.2M112.5 75v8h-8"/><path class="strong" d="M222 98a6.5 6.5 0 1 1-2-4.8M222.3 89v4.5h-4.5"/></svg></div>
+<h3>Live reload</h3>
+<p>The open tabs reload when there is something new, also after the server restarts.</p>
+</a></li>
+<li><a href="docs/watch-commands/">
+<div class="show" aria-hidden="true"><div class="lines"><p><b>--watch ./src</b></p><p><b>--watch-command "node build.js"</b></p><p>Watch command execution START: node build.js</p><p>Watch command stdout: node build.js &gt; Built in 38 ms</p><p>Watch command execution END: node build.js</p></div></div>
+<h3>Watch commands</h3>
+<p>Runs a linter or a compiler when your files change, and stops the previous run first.</p>
+</a></li>
+<li><a href="docs/routing-and-fallback/">
+<div class="show" aria-hidden="true"><div class="routes"><p><b>/users/42</b><span>index.html</span><i>200</i></p><p><b>/about/</b><span>about/index.html</span><i>200</i></p><p><b>/logo.png</b><span>404.html</span><i>404</i></p></div></div>
+<h3>Routing</h3>
+<p>Gives your router the paths it handles, serves folders with their own page, and answers 404 for missing files.</p>
+</a></li>
+<li><a href="docs/custom-middleware/">
+<div class="show" aria-hidden="true"><div class="lines"><p><b>module.exports</b> = function(req, res, next){</p><p>    if(req.path === '/api/user'){</p><p>        return <b>res.json({ name: 'Ada' })</b>;</p><p>    }</p><p>    next();</p><p>};</p></div></div>
+<h3>Custom middleware</h3>
+<p>One Express file to mock an API, proxy it or change a header. It loads again when you save it.</p>
+</a></li>
+<li><a href="docs/https/">
+<div class="show" aria-hidden="true"><div class="secure"><svg class="icon" viewBox="0 0 16 16" width="16" height="16"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>https://localhost:8443</div></div>
+<h3>HTTPS</h3>
+<p>One option creates the certificate. Trust its authority once and the browser warning is gone.</p>
+</a></li>
+<li><a href="docs/translation-files/">
+<div class="show" aria-hidden="true"><div class="lines"><p>lang/en/navbar.json</p><p>{</p><p>  "welcome": <b>"Welcome to my app!"</b></p><p>}</p></div></div>
+<h3>Translation files</h3>
+<p>Your own page can save its texts to disk while you develop, and never deletes a key.</p>
+</a></li>
+<li><a href="docs/development-and-production/#run-it-in-production">
+<div class="show" aria-hidden="true"><div class="lines"><p><b>HTTP/1.1 200 OK</b></p><p>Cache-Control: public, max-age=86400</p><p>Content-Encoding: gzip</p><p>X-Content-Type-Options: nosniff</p></div></div>
+<h3>Production</h3>
+<p>Compression, caching, strict headers and a clean shutdown. By default it writes nothing to disk.</p>
+</a></li>
 </ul>
 </section>
 
-<section class="halves">
+<section class="modes">
+<div class="heading">
 <h2>Two modes, two sets of defaults</h2>
+<p>The same command serves your work and your deployment. <a href="docs/development-and-production/">Compare every default</a></p>
+</div>
 <table>
 <thead><tr><th scope="col"><span class="hidden">Topic</span></th><th scope="col"><code>--dev</code></th><th scope="col"><code>--prod</code></th></tr></thead>
 <tbody>
@@ -129,23 +183,35 @@ npx <span>dx-server-js</span></code></pre>
 <tr><th scope="row">If index.html is missing</th><td>Shows the build error and waits</td><td>Answers 404</td></tr>
 </tbody>
 </table>
-<p><a href="docs/development-and-production/">Compare every default</a></p>
 </section>
 
 <section class="limits">
 <h2>When to use something else</h2>
 <p>DX Server reloads the whole page. If you need to replace a module and keep the state of the page, use the development server of your bundler. DX Server can still serve the result in production.</p>
 </section>
+
+<section class="start">
+<div class="stepped">
+<h2>Try it in your project</h2>
+<div class="intro">
+<p>From an empty folder to a page that reloads when you save it, in four steps.</p>
+<div class="actions">
+<a class="button" href="docs/">Quick start</a>
+<pre class="terminal"><code class="run">npx <span>dx-server-js</span></code></pre>
+</div>
+</div>
+</div>
+</section>
 </main>
 
 <footer class="bottom">
-<div class="wedge" aria-hidden="true"></div>
 <p>MIT License. Copyright © 2026 <a href="https://okzgn.com">OKZGN</a></p>
 <nav aria-label="Project">
 <a href="docs/">Docs</a>
+<a href="https://github.com/okzgn/dx-server-js">GitHub</a>
+<a href="https://www.npmjs.com/package/dx-server-js">npm</a>
 <a href="https://github.com/okzgn/dx-server-js/blob/main/CHANGELOG.md">Changelog</a>
 <a href="https://github.com/okzgn/dx-server-js/blob/main/SECURITY.md">Security</a>
-<a href="https://www.npmjs.com/package/dx-server-js">npm</a>
 <a href="https://github.com/okzgn/dx-server-js/issues">Issues</a>
 </nav>
 </footer>

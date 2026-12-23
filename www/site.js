@@ -5,28 +5,39 @@ it. It is loaded in the <head>, so the theme is set before the first paint.
 'use strict';
 
 (function(){
-    const themeKey = 'dx-server-docs-theme';
-    const themes = ['system', 'light', 'dark'];
-    const grounds = { light: '#ebebeb', dark: '#0b0b0b' };
+    const themeKey = 'dx-server-theme';
+    const themes = { light: 'Light', dark: 'Dark', system: 'System' };
+    // The color that phones give to their own bars: the one of the page.
+    const pageColors = { light: '#ffffff', dark: '#212121' };
+    const systemIsDark = matchMedia('(prefers-color-scheme: dark)');
     const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
     // Without "light-dark()" the style sheet only has the light theme.
     const hasThemes = typeof CSS !== 'undefined' && CSS.supports('color', 'light-dark(#000, #fff)');
+    // Drawn with a line, in a square of 16.
+    const drawings = {
+        light: 'M8 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1.1 1.1M11.9 11.9L13 13M13 3l-1.1 1.1M4.1 11.9L3 13',
+        dark: 'M13.5 9.6A5.8 5.8 0 0 1 6.4 2.5a5.8 5.8 0 1 0 7.1 7.1z',
+        system: 'M2.5 3h11a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM5.5 14h5M8 11.5V14',
+        search: 'M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM10.3 10.3L14 14',
+        copy: 'M6.5 5.5h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1zM10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2',
+        done: 'M3 8.5l3.2 3.2L13 4.8'
+    };
 
     // The storage can be blocked by the browser: the theme is just not remembered.
     function storedTheme(){
-        try { return themes.includes(localStorage.getItem(themeKey)) ? localStorage.getItem(themeKey) : 'system'; }
-        catch(e){ return 'system'; }
+        try { return themes[localStorage.getItem(themeKey)] ? localStorage.getItem(themeKey) : 'light'; }
+        catch(e){ return 'light'; }
     }
 
-    let theme = hasThemes ? storedTheme() : 'system';
+    let theme = hasThemes ? storedTheme() : 'light';
+
+    // What is seen: "system" is one of the other two.
+    function seenTheme(){ return theme !== 'system' ? theme : (systemIsDark.matches ? 'dark' : 'light'); }
 
     function applyTheme(){
-        if(theme === 'system'){ delete document.documentElement.dataset.theme; }
-        else { document.documentElement.dataset.theme = theme; }
-        // The color that phones give to their own bars.
-        for(const meta of document.querySelectorAll('meta[name="theme-color"]')){
-            meta.content = grounds[theme] || grounds[/dark/.test(meta.getAttribute('media')) ? 'dark' : 'light'];
-        }
+        document.documentElement.dataset.theme = theme;
+        document.querySelector('meta[name="color-scheme"]').content = theme === 'system' ? 'light dark' : theme;
+        document.querySelector('meta[name="theme-color"]').content = pageColors[seenTheme()];
     }
 
     applyTheme();
@@ -37,68 +48,106 @@ it. It is loaded in the <head>, so the theme is set before the first paint.
         return element;
     }
 
-    function icon(path){
+    function icon(name){
         const template = document.createElement('template');
-        template.innerHTML = '<svg viewBox="0 0 18 18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="' + path + '"/></svg>';
+        template.innerHTML = '<svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="' + drawings[name] + '"/></svg>';
         return template.content.firstChild;
     }
 
-    function addThemeButton(header){
+    // The button of the header goes from light to dark and back. The footer has the three options.
+    function addThemes(header, footer){
         if(!hasThemes){ return; }
-        const button = create('button', { type: 'button', className: 'tool theme' });
-        const paths = { system: 'M2 3h14v9H2zM6 16h6', light: 'M9 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM9 0v3M9 15v3M0 9h3M15 9h3', dark: 'M15 11A7 7 0 0 1 7 3a7 7 0 1 0 8 8z' };
-        const change = function(next){
-            theme = next;
+        const button = create('button', { type: 'button', className: 'tool' });
+        const choices = Object.keys(themes).map(function(name){ return create('input', { type: 'radio', name: 'theme', value: name, title: themes[name], ariaLabel: themes[name] }); });
+        const legend = create('legend', { className: 'hidden', textContent: 'Theme' });
+        footer.append(create('fieldset', { className: 'themes' }, [legend].concat(choices.map(function(choice){ return create('label', {}, [icon(choice.value), choice]); }))));
+        header.append(button);
+
+        const show = function(){
+            const other = seenTheme() === 'dark' ? 'light' : 'dark';
             // Every color changes at once: nothing fades.
             document.documentElement.classList.add('switching');
             applyTheme();
-            button.replaceChildren(icon(paths[theme]));
-            button.title = 'Theme: ' + theme;
-            button.setAttribute('aria-label', 'Theme: ' + theme + '. Change it');
+            button.replaceChildren(icon(other));
+            button.title = themes[other] + ' theme';
+            button.setAttribute('aria-label', button.title);
+            for(const choice of choices){ choice.checked = choice.value === theme; }
             setTimeout(function(){ document.documentElement.classList.remove('switching'); }, 100);
         };
-        button.addEventListener('click', function(){
-            change(themes[(themes.indexOf(theme) + 1) % themes.length]);
+        const choose = function(next){
+            theme = next;
+            show();
             try { localStorage.setItem(themeKey, theme); }
             catch(e){ /* It lasts until the page is closed. */ }
-        });
+        };
+        button.addEventListener('click', function(){ choose(seenTheme() === 'dark' ? 'light' : 'dark'); });
+        for(const choice of choices){ choice.addEventListener('change', function(){ choose(choice.value); }); }
+        systemIsDark.addEventListener('change', show);
         // The other open tabs of the site follow.
         addEventListener('storage', function(event){
-            if(event.key === themeKey || event.key === null){ change(storedTheme()); }
+            if(event.key === themeKey || event.key === null){ theme = storedTheme(); show(); }
         });
-        change(theme);
-        header.append(button);
+        show();
+    }
+
+    // "copy" does the work of the button. What happened is seen in the button, and read aloud.
+    function onCopy(button, status, copy){
+        const content = Array.from(button.childNodes);
+        const label = button.getAttribute('aria-label');
+        let timeout;
+        button.addEventListener('click', async function(){
+            const message = await copy() ? 'Copied' : 'Press ' + (isMac ? '⌘C' : 'Ctrl+C');
+            button.replaceChildren(...(message === 'Copied' ? [icon('done')].concat(label ? [] : [message]) : [message]));
+            if(label){ button.setAttribute('aria-label', message); }
+            status.textContent = message;
+            clearTimeout(timeout);
+            timeout = setTimeout(function(){
+                button.replaceChildren(...content);
+                if(label){ button.setAttribute('aria-label', label); }
+                status.textContent = '';
+            }, 2000);
+        });
     }
 
     // Each command or file gets a button to copy it. The text is read when it is pressed: some commands change.
-    function addCopyButtons(){
-        const status = create('p', { className: 'hidden' });
-        status.setAttribute('role', 'status');
-        document.body.append(status);
-
+    function addCopyButtons(status){
         for(const pre of document.querySelectorAll('pre')){
-            const button = create('button', { type: 'button', className: 'copy', textContent: 'Copy' });
-            const sample = create('div', { className: 'sample' });
-            pre.replaceWith(sample);
-            sample.append(pre, button);
-            let timeout;
-            button.addEventListener('click', async function(){
-                let copied = true;
+            const button = create('button', { type: 'button', className: 'copy', title: 'Copy', ariaLabel: 'Copy' }, [icon('copy')]);
+            const caption = pre.previousElementSibling;
+            if(caption && caption.tagName === 'FIGCAPTION'){ caption.append(button); }
+            else {
+                const sample = create('div', { className: 'sample' });
+                pre.replaceWith(sample);
+                sample.append(pre, button);
+            }
+            onCopy(button, status, async function(){
                 try { await navigator.clipboard.writeText(pre.textContent); }
                 catch(e){
                     // Without permission (or without HTTPS), the text is left selected to copy it with the keyboard.
-                    copied = false;
                     getSelection().selectAllChildren(pre);
+                    return false;
                 }
-                button.textContent = copied ? 'Copied' : 'Press ' + (isMac ? '⌘C' : 'Ctrl+C');
-                status.textContent = button.textContent;
-                clearTimeout(timeout);
-                timeout = setTimeout(function(){
-                    button.textContent = 'Copy';
-                    status.textContent = '';
-                }, 2000);
+                return true;
             });
         }
+    }
+
+    // The whole page as Markdown, to give it to an assistant or to keep it in your notes. It is a file next to the page.
+    function addCopyPage(status){
+        const head = document.querySelector('.head p');
+        if(!head){ return; }
+        const button = create('button', { type: 'button', className: 'copy-page' }, [icon('copy'), 'Copy page']);
+        head.after(button);
+        onCopy(button, status, async function(){
+            const text = fetch('index.md').then(function(response){
+                if(!response.ok){ throw new Error('status ' + response.status); }
+                return response.text();
+            });
+            // Safari only lets a click copy: it gets the promise of the text, not the text.
+            try { await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text.then(function(content){ return new Blob([content], { type: 'text/plain' }); }) })]); }
+            catch(e){ location.href = 'index.md'; }
+            return true;
+        });
     }
 
     // "--watch-command" and "watch command" are the same search.
@@ -148,8 +197,8 @@ it. It is loaded in the <head>, so the theme is set before the first paint.
             create('span', {}, [key('Esc'), 'Close'])
         ]);
         const dialog = create('dialog', { className: 'search' }, [input, message, list, keys]);
-        const button = create('button', { type: 'button', className: 'tool' }, [
-            icon('M7.5 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM11.5 11.5L17 17'),
+        const button = create('button', { type: 'button', className: 'tool finder' }, [
+            icon('search'),
             create('span', { textContent: 'Search' }),
             create('kbd', { textContent: isMac ? '⌘K' : 'Ctrl K' })
         ]);
@@ -249,7 +298,7 @@ it. It is loaded in the <head>, so the theme is set before the first paint.
                 open();
             }
         });
-        header.append(button);
+        header.querySelector('nav').after(button);
         document.body.append(dialog);
     }
 
@@ -336,9 +385,14 @@ it. It is loaded in the <head>, so the theme is set before the first paint.
 
     document.addEventListener('DOMContentLoaded', function(){
         const header = document.querySelector('.top');
+        const status = create('p', { className: 'hidden' });
+        status.setAttribute('role', 'status');
+        document.body.append(status);
+
         addSearch(header, header.dataset.root + 'docs/');
-        addThemeButton(header);
-        addCopyButtons();
+        addThemes(header, document.querySelector('.bottom'));
+        addCopyButtons(status);
+        addCopyPage(status);
         addOptionsFilter();
         markCurrentSection();
 

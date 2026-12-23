@@ -69,7 +69,36 @@ describe('documentation', function(){
                 assert.ok(!id || read(target).includes(' id="' + id + '"'), name + ' links to "' + url + '#' + id + '", which does not exist');
             }
         }
-        for(const file of filesOf(site, '.css')){ assert.doesNotMatch(read(file), /url\(|@import/, path.relative(repo, file)); }
+        for(const file of filesOf(site, '.css')){
+            const css = read(file);
+            assert.doesNotMatch(css, /@import/, path.relative(repo, file));
+            for(const [, url] of css.matchAll(/url\("?([^")]+)"?\)/g)){
+                assert.ok(fs.existsSync(path.join(path.dirname(file), url)), path.relative(repo, file) + ' uses "' + url + '", which is not a file of the site');
+            }
+        }
+    });
+
+    it('each typeface of the site is used, loads before the text, and has its license', function(){
+        const fonts = filesOf(site, '.woff2').map(function(file){ return path.basename(file, '.woff2'); });
+        assert.ok(fonts.length > 0);
+        for(const name of fonts){
+            assert.ok(read(path.join(site, 'site.css')).includes('url("fonts/' + name + '.woff2")'), name + ' is not in site.css');
+            assert.match(read(path.join(site, 'fonts', 'OFL-' + name + '.txt')), /^Copyright .+[^]+SIL OPEN FONT LICENSE Version 1\.1/);
+            for(const file of filesOf(site, '.html')){
+                assert.match(read(file), new RegExp('<link rel="preload" href="[./]*fonts/' + name + '\\.woff2" as="font" type="font/woff2" crossorigin>'), path.relative(repo, file));
+            }
+        }
+    });
+
+    it('the Markdown of each page can be used outside of the site', function(){
+        const pages = filesOf(docsFolder, '.html');
+        for(const page of pages){
+            const markdown = read(path.join(path.dirname(page), 'index.md'));
+            const title = /<h1>(.+?)<\/h1>/.exec(read(page))[1];
+            assert.ok(markdown.startsWith('# DX Server ' + require('../package.json').version + ': ' + title + '\n\n'), path.relative(repo, page));
+            for(const [, url] of markdown.matchAll(/\]\(([^)]+)\)/g)){ assert.match(url, /^https:\/\//, path.relative(repo, page)); }
+        }
+        assert.equal(filesOf(docsFolder, '.md').length, pages.length);
     });
 
     it('the form of the home page only writes options that the documentation describes', function(){

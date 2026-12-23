@@ -5,6 +5,7 @@ DX Server documentation, home page: the example of a build, and the form that wr
 
 // The example. The lines of the terminal are the ones that DX Server prints.
 (function(){
+    const bench = document.getElementById('bench');
     const part = function(name){ return document.getElementById('bench-' + name); };
     const terminal = part('terminal');
     const page = part('page');
@@ -28,9 +29,18 @@ DX Server documentation, home page: the example of a build, and the form that wr
         terminal.scrollTop = terminal.scrollHeight;
     }
 
+    // The state is in the browser and in the line that joins it with the terminal.
     function setState(state){
         part('state').textContent = state;
         part('state').dataset.state = state;
+        bench.dataset.state = state;
+    }
+
+    // Takes the class out and puts it again, which starts its animation.
+    function animate(element, className){
+        element.classList.remove(className);
+        void element.offsetWidth;
+        element.classList.add(className);
     }
 
     function explain(text){ part('caption').textContent = text; }
@@ -46,9 +56,7 @@ DX Server documentation, home page: the example of a build, and the form that wr
         part('version').textContent = version;
         waiting.hidden = true;
         app.hidden = false;
-        app.classList.remove('fresh');
-        void app.offsetWidth; // Starts the animation again.
-        app.classList.add('fresh');
+        animate(app, 'fresh');
     }
 
     async function startBuild(){
@@ -66,6 +74,7 @@ DX Server documentation, home page: the example of a build, and the form that wr
         print('compiled successfully in ' + (200 + version) + ' ms');
         print('DX Server Build result: built', 'server');
         setState('built');
+        animate(bench, 'signal');
         await wait(500);
         showApp();
     }
@@ -94,6 +103,7 @@ DX Server documentation, home page: the example of a build, and the form that wr
             explain('The server is stopped with Ctrl+C. The open tab waits for it.');
             print('Shutting down...', 'server');
             print('DX Server END SIGINT', 'server');
+            setState('stopped');
             await wait(1100);
             print(command, 'typed');
             print('LISTENING on port: 8080 exposed to the network: "127.0.0.1"');
@@ -113,6 +123,7 @@ DX Server documentation, home page: the example of a build, and the form that wr
         button.focus({ preventScroll: true });
     });
     controls.hidden = false;
+    terminal.scrollTop = terminal.scrollHeight;
 })();
 
 // The form. "commandFor" turns the answers into { command, reasons: [option, reason] }.
@@ -177,13 +188,11 @@ DX Server documentation, home page: the example of a build, and the form that wr
         port.placeholder = result.usual;
         port.setAttribute('aria-invalid', String(!isValidPort));
         document.getElementById('builder-port-error').textContent = isValidPort ? '' : 'The port is a number from 1 to 65535.';
-        // The command continues in the next line when it is long. An option stays with its value, and no word is split.
-        const pieces = result.command.split(/ (?=--)/);
-        document.getElementById('builder-command').replaceChildren(...pieces[0].split(' ').concat(pieces.slice(1)).map(function(piece, index){
-            const word = document.createElement('span');
-            word.textContent = piece;
-            return index ? [' ', word] : [word];
-        }).flat());
+        document.getElementById('builder-command').replaceChildren(...wordsOf(result.command));
+        // In a script of "package.json", npm finds the command by itself.
+        const script = answers.mode === 'dev' ? 'dev' : 'start';
+        document.getElementById('builder-run').textContent = script === 'dev' ? 'npm run dev' : 'npm start';
+        document.querySelector('#builder-script .long').replaceChildren('  "' + script + '": ', ...wordsOf(JSON.stringify(result.command.replace('npx ', ''))), '\n');
         document.getElementById('builder-reasons').replaceChildren(...result.reasons.map(function(reason){
             const row = document.createElement('div');
             const link = document.createElement('a');
@@ -196,6 +205,16 @@ DX Server documentation, home page: the example of a build, and the form that wr
             row.append(name, text);
             return row;
         }));
+    }
+
+    // A long command continues in the next line. An option stays with its value, and no word is split.
+    function wordsOf(command){
+        const pieces = command.split(/ (?=--)/);
+        return pieces[0].split(' ').concat(pieces.slice(1)).flatMap(function(piece, index){
+            const word = document.createElement('span');
+            word.textContent = piece;
+            return index ? [' ', word] : [word];
+        });
     }
 
     form.hidden = false;
