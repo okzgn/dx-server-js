@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<!-- Generated from README.md: edit that file and run "npm run docs". -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Troubleshooting · DX Server</title>
+<meta name="description" content="Another program uses the port. Stop it, choose another one with --port, or stop it with --kill.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DX Server">
+<meta property="og:title" content="Troubleshooting · DX Server">
+<meta property="og:description" content="Another program uses the port. Stop it, choose another one with --port, or stop it with --kill.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ebebeb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../site.css">
+<script src="../../site.js"></script>
+</head>
+<body class="docs">
+<a class="skip" href="#content">Skip to the content</a>
+<header class="top" data-root="../../">
+<a class="brand" href="../../"><svg viewBox="0 0 28 24" width="28" height="24" aria-hidden="true"><path class="tone-1" d="M0 0h7v24H0z"/><path class="tone-2" d="M7 0h7v24H7z"/><path class="tone-3" d="M14 1.4A12 12 0 0 1 21 7v10a12 12 0 0 1-7 5.6z"/><path class="tone-4" d="M21 7a12 12 0 0 1 0 10z"/></svg>DX Server</a>
+<nav aria-label="Main">
+<a href="../../docs/" aria-current="true">Docs</a>
+<a href="../../docs/command-line/">Command line</a>
+<a class="wide" href="https://github.com/okzgn/dx-server-js">GitHub</a>
+</nav>
+</header>
+<div class="bar"><button type="button" popovertarget="pages">Menu</button><span>Reference</span></div>
+<div class="columns">
+<nav id="pages" class="pages" aria-label="Documentation" popover>
+<button type="button" class="close" popovertarget="pages" popovertargetaction="hide">Close</button>
+<p>Getting started</p>
+<ul>
+<li><a href="../">Quick start</a></li>
+<li><a href="../choose-a-setup/">Choose a setup</a></li>
+<li><a href="../development-and-production/">Development and production</a></li>
+</ul>
+<p>Guides</p>
+<ul>
+<li><a href="../live-reload/">Live reload</a></li>
+<li><a href="../build-ingestion/">Build ingestion</a></li>
+<li><a href="../watch-commands/">Watch commands</a></li>
+<li><a href="../routing-and-fallback/">Routing and fallback</a></li>
+<li><a href="../custom-middleware/">Custom middleware</a></li>
+<li><a href="../https/">HTTPS</a></li>
+<li><a href="../translation-files/">Translation files</a></li>
+<li><a href="../frontend-patches/">Frontend patches</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../command-line/">Command line</a></li>
+<li><a href="../network-access/">Network access</a></li>
+<li><a href="../ports-and-processes/">Ports and processes</a></li>
+<li><a href="../security-headers/">Security headers</a></li>
+<li><a href="../files-and-folders/">Files and folders</a></li>
+<li><a href="#content" aria-current="page">Troubleshooting</a><ul class="here">
+<li><a href="#the-page-does-not-reload">The page does not reload</a></li>
+<li><a href="#server-port-in-use"><code class="phrase"><span>Server</span> <span>PORT</span> <span>IN</span> <span>USE</span></code></a></li>
+<li><a href="#server-port-requires-elevated-privileges"><code class="phrase"><span>Server</span> <span>PORT</span> <span>requires</span> <span>elevated</span> <span>privileges</span></code></a></li>
+<li><a href="#request-rejected-untrusted-host-header"><code class="phrase"><span>Request</span> <span>rejected,</span> <span>untrusted</span> <span>&quot;Host&quot;</span> <span>header</span></code></a></li>
+<li><a href="#it-works-in---dev-and-not-in---prod">It works in <code>--dev</code> and not in <code>--prod</code></a></li>
+<li><a href="#another-device-cannot-open-it">Another device cannot open it</a></li>
+<li><a href="#the-browser-says-that-the-connection-is-not-private">The browser says that the connection is not private</a></li>
+<li><a href="#the-watch-command-does-not-start-on-windows">The watch command does not start on Windows</a></li>
+<li><a href="#cannot-load-the-custom-middleware"><code class="phrase"><span>Cannot</span> <span>load</span> <span>the</span> <span>custom</span> <span>middleware</span></code></a></li>
+</ul></li>
+</ul>
+<p>Project</p>
+<ul>
+<li><a href="../contributing/">Contributing</a></li>
+</ul>
+<p class="version">Version 3.1.0</p>
+</nav>
+<main id="content" tabindex="-1">
+<article>
+<h1>Troubleshooting</h1>
+<h2 id="the-page-does-not-reload"><a class="self" href="#the-page-does-not-reload">The page does not reload</a></h2>
+<ul>
+<li><strong>You do not use a bundler:</strong> add <a class="option" href="../command-line/#no-bundler"><code>--no-bundler</code></a>. By default DX Server waits for <code>index.html</code> to change.</li>
+<li><strong>Your bundler does not rewrite <code>index.html</code>:</strong> use <a href="../build-ingestion/">build ingestion</a>.</li>
+<li><strong>You pipe the build and it stays in <code>error</code>:</strong> with <a class="option" href="../command-line/#built-confirm-keywords"><code>--built-confirm-keywords</code></a>, only that text ends an error. Check that every successful build prints it.</li>
+<li><strong>The errors are not detected:</strong> they may go to the standard error, which a pipe does not carry. <a href="../build-ingestion/">Join both outputs</a> with <code>2&gt;&amp;1</code>.</li>
+<li><strong>The page has no <code>/dx-client.js</code> script:</strong> it is only added in <a class="option" href="../command-line/#dev"><code>--dev</code></a>, to pages that DX Server serves.</li>
+</ul>
+<h2 id="server-port-in-use"><a class="self" href="#server-port-in-use"><code class="phrase"><span>Server</span> <span>PORT</span> <span>IN</span> <span>USE</span></code></a></h2>
+<p>Another program uses the port. Stop it, choose another one with <a class="option" href="../command-line/#port"><code>--port</code></a>, or <a href="../ports-and-processes/">stop it with <code>--kill</code></a>.</p>
+<h2 id="server-port-requires-elevated-privileges"><a class="self" href="#server-port-requires-elevated-privileges"><code class="phrase"><span>Server</span> <span>PORT</span> <span>requires</span> <span>elevated</span> <span>privileges</span></code></a></h2>
+<p>Ports below 1024 need privileges on some systems, and Windows reserves some ranges. Use another one, for example <a class="option" href="../command-line/#port"><code class="phrase"><span>--port</span> <span>8080</span></code></a>.</p>
+<h2 id="request-rejected-untrusted-host-header"><a class="self" href="#request-rejected-untrusted-host-header"><code class="phrase"><span>Request</span> <span>rejected,</span> <span>untrusted</span> <span>&quot;Host&quot;</span> <span>header</span></code></a></h2>
+<p>The server answers <code>403</code> because you opened it with a name that it does not know. Add it with <a href="../network-access/#your-own-domain-names"><code>--allow-host</code></a>.</p>
+<h2 id="it-works-in---dev-and-not-in---prod"><a class="self" href="#it-works-in---dev-and-not-in---prod">It works in <code>--dev</code> and not in <code>--prod</code></a></h2>
+<p>It is almost always the <a href="../security-headers/">Content-Security-Policy</a>: <a class="option" href="../command-line/#prod"><code>--prod</code></a> blocks inline scripts and calls to other origins. The console of the browser tells which one.</p>
+<h2 id="another-device-cannot-open-it"><a class="self" href="#another-device-cannot-open-it">Another device cannot open it</a></h2>
+<p><a class="option" href="../command-line/#dev"><code>--dev</code></a> only listens on your machine. Use <a href="../network-access/"><code class="phrase"><span>--network</span> <span>0.0.0.0</span></code></a>, and check that the firewall allows the port.</p>
+<h2 id="the-browser-says-that-the-connection-is-not-private"><a class="self" href="#the-browser-says-that-the-connection-is-not-private">The browser says that the connection is not private</a></h2>
+<p>The certificate is signed by an authority that your system does not know yet. <a href="../https/#remove-the-browser-warning">Trust <code>ca.crt</code></a>.</p>
+<h2 id="the-watch-command-does-not-start-on-windows"><a class="self" href="#the-watch-command-does-not-start-on-windows">The watch command does not start on Windows</a></h2>
+<p><code>npm</code>, <code>npx</code> and other <code>.cmd</code> scripts need a shell. Add <a class="option" href="../command-line/#shell"><code>--shell</code></a>.</p>
+<h2 id="cannot-load-the-custom-middleware"><a class="self" href="#cannot-load-the-custom-middleware"><code class="phrase"><span>Cannot</span> <span>load</span> <span>the</span> <span>custom</span> <span>middleware</span></code></a></h2>
+<p>The file has an error, or it does not export a function. In a project with <code class="phrase"><span>&quot;type&quot;:</span> <span>&quot;module&quot;</span></code>, use <code class="phrase"><span>export</span> <span>default</span></code> or <a href="../custom-middleware/#es-modules">another extension</a>.</p>
+</article>
+<p class="edit">Is something wrong or missing? <a href="https://github.com/okzgn/dx-server-js/edit/main/README.md">Edit this page</a></p>
+<nav class="steps" aria-label="Previous and next page">
+<a class="previous" href="../files-and-folders/"><span>Previous</span>Files and folders</a>
+<a class="next" href="../contributing/"><span>Next</span>Contributing</a>
+</nav>
+</main>
+<div class="sections">
+<nav aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#the-page-does-not-reload">The page does not reload</a></li>
+<li><a href="#server-port-in-use"><code class="phrase"><span>Server</span> <span>PORT</span> <span>IN</span> <span>USE</span></code></a></li>
+<li><a href="#server-port-requires-elevated-privileges"><code class="phrase"><span>Server</span> <span>PORT</span> <span>requires</span> <span>elevated</span> <span>privileges</span></code></a></li>
+<li><a href="#request-rejected-untrusted-host-header"><code class="phrase"><span>Request</span> <span>rejected,</span> <span>untrusted</span> <span>&quot;Host&quot;</span> <span>header</span></code></a></li>
+<li><a href="#it-works-in---dev-and-not-in---prod">It works in <code>--dev</code> and not in <code>--prod</code></a></li>
+<li><a href="#another-device-cannot-open-it">Another device cannot open it</a></li>
+<li><a href="#the-browser-says-that-the-connection-is-not-private">The browser says that the connection is not private</a></li>
+<li><a href="#the-watch-command-does-not-start-on-windows">The watch command does not start on Windows</a></li>
+<li><a href="#cannot-load-the-custom-middleware"><code class="phrase"><span>Cannot</span> <span>load</span> <span>the</span> <span>custom</span> <span>middleware</span></code></a></li>
+</ul>
+</nav>
+</div>
+</div>
+<footer class="bottom">
+<div class="wedge" aria-hidden="true"></div>
+<p>MIT License. Copyright © 2026 <a href="https://okzgn.com">OKZGN</a></p>
+<nav aria-label="Project">
+<a href="../../docs/">Docs</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/CHANGELOG.md">Changelog</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/SECURITY.md">Security</a>
+<a href="https://www.npmjs.com/package/dx-server-js">npm</a>
+<a href="https://github.com/okzgn/dx-server-js/issues">Issues</a>
+</nav>
+</footer>
+</body>
+</html>

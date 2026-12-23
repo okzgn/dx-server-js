@@ -73,8 +73,8 @@ function makeProject(){
     return root;
 }
 
-// options.kill: do not pass "--no-kill". options.network === false: do not pass "--network" (default binding).
-// options.quiet: the server prints nothing ("--silent"), wait for the port instead. options.port: use this port.
+// options.kill: do not pass "--no-kill" (the port-killing of the given arguments applies). options.network === false: do not pass "--network" (default binding).
+// options.quiet: the server prints nothing ("--silent"), wait until it answers a request instead. options.port: use this port.
 function startServer(root, args, options){
     options = options || {};
     return new Promise(function(resolve, reject){
@@ -98,7 +98,9 @@ function startServer(root, args, options){
             child.once('exit', function(code){ reject(new Error('Server exited (' + code + '):\n' + output)); });
             setTimeout(function(){ reject(new Error('Server start timeout:\n' + output)); }, 15000);
             if(options.quiet){
-                waitFor(function(){ return canConnect(port); }, 14000).then(function(connected){ if(connected){ ready(); } });
+                // A request, not only a connection: before listening, the server probes the port and takes connections.
+                const answers = function(){ return request(port, { path: '/' }).then(function(){ return true; }, function(){ return false; }); };
+                waitFor(answers, 14000).then(function(answered){ if(answered){ ready(); } });
             }
         }, reject);
     });
@@ -174,11 +176,9 @@ async function runSafe(root, args){
 module.exports = {
     bin,
     version,
-    baseArgs,
     browser,
     sleep,
     waitFor,
-    freePort,
     canConnect,
     lanIPv4,
     makeProject,

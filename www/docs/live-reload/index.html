@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<!-- Generated from README.md: edit that file and run "npm run docs". -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live reload · DX Server</title>
+<meta name="description" content="In --dev, DX Server adds a small script at the beginning of the &lt;head&gt; of every HTML page. The script keeps a connection open (Server-Sent Events) and reloads the page when the server says so. Your files are not modified.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DX Server">
+<meta property="og:title" content="Live reload · DX Server">
+<meta property="og:description" content="In --dev, DX Server adds a small script at the beginning of the &lt;head&gt; of every HTML page. The script keeps a connection open (Server-Sent Events) and reloads the page when the server says so. Your files are not modified.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ebebeb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../site.css">
+<script src="../../site.js"></script>
+</head>
+<body class="docs">
+<a class="skip" href="#content">Skip to the content</a>
+<header class="top" data-root="../../">
+<a class="brand" href="../../"><svg viewBox="0 0 28 24" width="28" height="24" aria-hidden="true"><path class="tone-1" d="M0 0h7v24H0z"/><path class="tone-2" d="M7 0h7v24H7z"/><path class="tone-3" d="M14 1.4A12 12 0 0 1 21 7v10a12 12 0 0 1-7 5.6z"/><path class="tone-4" d="M21 7a12 12 0 0 1 0 10z"/></svg>DX Server</a>
+<nav aria-label="Main">
+<a href="../../docs/" aria-current="true">Docs</a>
+<a href="../../docs/command-line/">Command line</a>
+<a class="wide" href="https://github.com/okzgn/dx-server-js">GitHub</a>
+</nav>
+</header>
+<div class="bar"><button type="button" popovertarget="pages">Menu</button><span>Guides</span></div>
+<div class="columns">
+<nav id="pages" class="pages" aria-label="Documentation" popover>
+<button type="button" class="close" popovertarget="pages" popovertargetaction="hide">Close</button>
+<p>Getting started</p>
+<ul>
+<li><a href="../">Quick start</a></li>
+<li><a href="../choose-a-setup/">Choose a setup</a></li>
+<li><a href="../development-and-production/">Development and production</a></li>
+</ul>
+<p>Guides</p>
+<ul>
+<li><a href="#content" aria-current="page">Live reload</a><ul class="here">
+<li><a href="#without-a-bundler">Without a bundler</a></li>
+<li><a href="#with-a-bundler">With a bundler</a></li>
+<li><a href="#when-the-server-restarts">When the server restarts</a></li>
+</ul></li>
+<li><a href="../build-ingestion/">Build ingestion</a></li>
+<li><a href="../watch-commands/">Watch commands</a></li>
+<li><a href="../routing-and-fallback/">Routing and fallback</a></li>
+<li><a href="../custom-middleware/">Custom middleware</a></li>
+<li><a href="../https/">HTTPS</a></li>
+<li><a href="../translation-files/">Translation files</a></li>
+<li><a href="../frontend-patches/">Frontend patches</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../command-line/">Command line</a></li>
+<li><a href="../network-access/">Network access</a></li>
+<li><a href="../ports-and-processes/">Ports and processes</a></li>
+<li><a href="../security-headers/">Security headers</a></li>
+<li><a href="../files-and-folders/">Files and folders</a></li>
+<li><a href="../troubleshooting/">Troubleshooting</a></li>
+</ul>
+<p>Project</p>
+<ul>
+<li><a href="../contributing/">Contributing</a></li>
+</ul>
+<p class="version">Version 3.1.0</p>
+</nav>
+<main id="content" tabindex="-1">
+<article>
+<h1>Live reload</h1>
+<p>In <a class="option" href="../command-line/#dev"><code>--dev</code></a>, DX Server adds a small script at the beginning of the <code>&lt;head&gt;</code> of every HTML page. The script keeps a connection open (Server-Sent Events) and reloads the page when the server says so. Your files are not modified.</p>
+<p>The page reloads two seconds after the last change, so saving several files at once is a single reload.</p>
+<h2 id="without-a-bundler"><a class="self" href="#without-a-bundler">Without a bundler</a></h2>
+<pre class="terminal" tabindex="0"><code><span>npx</span> <span>dx-server-js</span> <span>--no-bundler</span></code></pre>
+<p>Any change in the public folder reloads the page: HTML, CSS, JavaScript, images. It also works in sites with many pages: <code>/about.html</code> and <code>/about/</code> get the script too.</p>
+<h2 id="with-a-bundler"><a class="self" href="#with-a-bundler">With a bundler</a></h2>
+<p>By default DX Server waits for your build, because reloading in the middle of one shows a broken page. It reloads:</p>
+<ul>
+<li>when <code>index.html</code> changes, or</li>
+<li>when the build state is known (see <a href="../build-ingestion/">Build ingestion</a>), one second after the scripts, styles and pages of the public folder stop changing, if the build was successful.</li>
+</ul>
+<p>If your bundler does not rewrite <code>index.html</code>, use build ingestion.</p>
+<h2 id="when-the-server-restarts"><a class="self" href="#when-the-server-restarts">When the server restarts</a></h2>
+<p>The open tabs reconnect and reload themselves once. If you start the server again within a minute, it does not open another tab.</p>
+</article>
+<p class="edit">Is something wrong or missing? <a href="https://github.com/okzgn/dx-server-js/edit/main/README.md">Edit this page</a></p>
+<nav class="steps" aria-label="Previous and next page">
+<a class="previous" href="../development-and-production/"><span>Previous</span>Development and production</a>
+<a class="next" href="../build-ingestion/"><span>Next</span>Build ingestion</a>
+</nav>
+</main>
+<div class="sections">
+<nav aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#without-a-bundler">Without a bundler</a></li>
+<li><a href="#with-a-bundler">With a bundler</a></li>
+<li><a href="#when-the-server-restarts">When the server restarts</a></li>
+</ul>
+</nav>
+</div>
+</div>
+<footer class="bottom">
+<div class="wedge" aria-hidden="true"></div>
+<p>MIT License. Copyright © 2026 <a href="https://okzgn.com">OKZGN</a></p>
+<nav aria-label="Project">
+<a href="../../docs/">Docs</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/CHANGELOG.md">Changelog</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/SECURITY.md">Security</a>
+<a href="https://www.npmjs.com/package/dx-server-js">npm</a>
+<a href="https://github.com/okzgn/dx-server-js/issues">Issues</a>
+</nav>
+</footer>
+</body>
+</html>

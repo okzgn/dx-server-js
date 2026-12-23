@@ -1,5 +1,47 @@
 # Changelog
 
+## 3.1.0
+
+Changes marked **Breaking** alter documented behaviour.
+
+### Security
+- **Breaking** `--dev` let any website read the files it served: the CORS headers reflected every origin, and any `Host` was accepted (DNS rebinding also exposed the live-reload token). Without `--cors`, only local origins (or the same host name on another port) can read the responses, and requests whose `Host` is not `localhost`, an IP address or the machine name are answered with `403`. Use the new `--allow-host <name>` for other names and `--cors` for other origins (`--cors "*"` for any).
+
+### Changed
+- **Breaking** `--dev` uses port `8080` by default (`8443` with `--ssl`) instead of `80`/`443`. `--prod` does not change.
+- **Breaking** `--dev` no longer stops whatever process uses the port: only a previous instance of the same project (its process id is saved in `dx-server/_server-<port>.tmp`). Use `--kill` to stop any other process. A server started by version 3.0.0 has no saved id: stop it yourself, or start once with `--kill`.
+- **Breaking** `--kill` on Windows stops only the process that listens, like on the other systems (it also stopped its child processes). A previous instance of the same project is still stopped with them.
+- **Breaking** The custom middleware receives the `OPTIONS` requests, CORS preflights included (before, the server answered them itself). One that rejects requests without credentials must let them pass: `if(req.method === 'OPTIONS'){ return next(); }`.
+- **Breaking** In `--dev`, when a build state is published (`--built`), a successful build that only rewrites scripts, styles or pages of the public folder reloads the page, also if it did not touch `index.html`.
+- **Breaking** `--built`: with confirm keywords, output after a quiet period no longer clears an error (only a confirmation or a new build does); without them, messages of a process that only waits do not clear it. A line such as `Compiling...` is `compilation`, not `built`.
+- **Breaking** `--prod --ssl` with the self signed certificate no longer sends `Strict-Transport-Security`.
+- **Breaking** HTML files are never cached by `--cache`, not only `index.html`.
+- **Breaking** A browser navigation to a path with a dot (`/users/jane.doe`) gets `index.html` instead of a `404`, unless it has the extension of a known file type.
+- A warning is printed when the default public folder `www` does not exist.
+- `--help` in a terminal continues each long description under its own column instead of filling the width of the terminal. Through a pipe each option is still one line.
+- **Breaking** `/dx-lang` rejects a `dir` or `code` with `/` or `\`: it saved in a folder or file named after the last part.
+- Unused code and repeated documentation removed. CI also tests Node.js 26.
+- New documentation: `README.md` is organized in a quick start, guides, a reference and troubleshooting, and `www/` is the documentation site, generated from it with `npm run docs`.
+
+### Fixed
+- The custom middleware could not be written in a `"type": "module"` project: `export default` is now accepted, and so are `dx-server.middleware.cjs` and `dx-server.middleware.mjs`.
+- `/dx-lang` only protected the first level of keys: a save could delete nested translations. Nested keys and array positions can no longer be removed.
+- `/dx-lang` answered `409` to a translation file that starts with a byte order mark. It is accepted, and the mark is kept.
+- On Windows, two processes saving translations at the same time could fail with `EPERM`.
+- `--watch-command` did not tell that a command failed: its exit code (or signal) is now reported.
+- `--built` rewrote its three state files with every piece of output: they are written when the state changes, and at most once a second while it does not.
+- `--built`: a success followed by an error in the same piece of output was `built`, and the default error word was found inside file names (`error-page.js`).
+- The files of `.well-known/` of the public folder answered `404`.
+- The `--fallback` page was empty when a folder of the project path starts with a dot.
+- Two processes could hold the file lock of `/dx-lang` at once after a process died without releasing it.
+- On Windows, `/dx-lang` answered `500` while another program was reading the file: the save is retried during half a second.
+- `--no-bundler` did not reload a site without `index.html` in the root of its public folder.
+- A missing file requested by parts (`Range`) was a `206` with a part of the `--fallback` page, instead of its status.
+- On Windows, the files that DX Server writes in `dx-server/` when a tab connects also ran the `--watch-command` when `--watch` contains that folder.
+- The first part of the machine name (`pc` when it is `pc.corp.example`) was not accepted as a local host name.
+- A public folder created after the start as a link to a dot folder answered `404` until a restart.
+- The tests never finished on Linux and macOS.
+
 ## 3.0.0
 
 Safer defaults for servers, and the fixes of a review of 2.4.0. Changes marked **Breaking** alter documented behaviour, so this is a major version.

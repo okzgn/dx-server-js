@@ -83,6 +83,21 @@ describe('--prod', function(){
         assert.doesNotMatch(res.body, /SECRET/);
     });
 
+    it('a dot in a route does not make it a file: only known file types are missing files', async function(){
+        const route = await request(server.port, { path: '/users/jane.doe', headers: browser });
+        assert.equal(route.status, 200);
+        assert.match(route.body, /home/);
+        for(const options of [{ path: '/users/jane.doe' }, { path: '/missing.png', headers: browser }, { path: '/reports/missing.pdf', headers: browser }, { path: '/reports/missing.XLSX', headers: browser }]){
+            assert.equal((await request(server.port, options)).status, 403, options.path);
+        }
+    });
+
+    it('a missing file requested by parts keeps the status of the fallback', async function(){
+        const res = await request(server.port, { path: '/missing.mp4', headers: { Range: 'bytes=0-9' } });
+        assert.equal(res.status, 403);
+        assert.match(res.body, /<html><body>forbidden/);
+    });
+
     it('serves extensionless files as static files, not as HTML', async function(){
         const res = await request(server.port, { path: '/data', headers: browser });
         assert.equal(res.status, 200);
@@ -134,6 +149,20 @@ describe('--dev', function(){
             assert.match(res.body, /home/);
             assert.match(res.body, /dx-client\.js/);
         }
+    });
+
+    it('routes with a dot get the entry point, existing files of any extension are served as they are', async function(){
+        fs.writeFileSync(path.join(root, 'www', 'notes.doe'), '<p>plain</p>');
+        fs.mkdirSync(path.join(root, 'www', 'v1.2'));
+        fs.writeFileSync(path.join(root, 'www', 'v1.2', 'index.html'), '<html><body>version</body></html>');
+        for(const [route, expected] of [['/users/jane.doe', /home/], ['/releases/v2.0.1', /home/], ['/v1.2/', /version/]]){
+            const res = await request(server.port, { path: route, headers: browser });
+            assert.equal(res.status, 200, route);
+            assert.match(res.body, expected, route);
+            assert.match(res.body, /dx-client\.js/, route);
+        }
+        const file = await request(server.port, { path: '/notes.doe', headers: browser });
+        assert.equal(file.body, '<p>plain</p>');
     });
 
     it('does not answer fetch/XHR calls (Accept: */*) with the entry point', async function(){
@@ -351,12 +380,12 @@ describe('security', function(){
         assert.equal(res.status, 400);
     });
 
-    it('internal endpoints are not readable by other origins, static files keep the default CORS', async function(){
-        const internal = await request(server.port, { path: '/dx-client.js', headers: { Origin: 'http://evil.example' } });
+    it('internal endpoints are not readable by other origins, static files are readable by local ones', async function(){
+        const internal = await request(server.port, { path: '/dx-client.js', headers: { Origin: 'http://localhost:3000' } });
         assert.equal(internal.headers['access-control-allow-origin'], undefined);
 
-        const asset = await request(server.port, { path: '/big.txt', headers: { Origin: 'http://other.example' } });
-        assert.equal(asset.headers['access-control-allow-origin'], 'http://other.example');
+        const asset = await request(server.port, { path: '/big.txt', headers: { Origin: 'http://localhost:3000' } });
+        assert.equal(asset.headers['access-control-allow-origin'], 'http://localhost:3000');
     });
 
     it('errors are answered without stack traces', async function(){
@@ -437,6 +466,125 @@ describe('live-reload', function(){
         finally {
             if(stream){ stream.request.destroy(); }
             await stopServer(server);
+        }
+    });
+
+    it('--built: reloads when a successful build only rewrites scripts or styles, not after a failed one', async function(){
+        const server = await startServer(root, ['--dev', '--built']);
+        const script = function(content){ fs.writeFileSync(path.join(root, 'www', 'bundle.js'), content); };
+        const updated = function(){ return stream.messages.includes('update'); };
+        let stream;
+        try {
+            stream = await openLiveReload(server.port);
+            server.child.stdin.write('built\n');
+            await sleep(1500);
+            stream.messages.length = 0;
+            script('console.log(1);');
+            assert.ok(await waitFor(updated, 4000), 'update expected, got: ' + stream.messages.join(','));
+
+            server.child.stdin.write('ERROR in ./src/main.js\n');
+            await sleep(500);
+            stream.messages.length = 0;
+            script('console.log(2);');
+            await sleep(2000);
+            assert.equal(updated(), false, 'reloaded after a failed build');
+
+            // The next build succeeds, also without writing the file again.
+            server.child.stdin.write('build finished\n');
+            assert.ok(await waitFor(updated, 4000), 'update expected after the fix, got: ' + stream.messages.join(','));
+        }
+        finally {
+            if(stream){ stream.request.destroy(); }
+            await stopServer(server);
+        }
+    });
+
+    it('--built: a producer that only announces the build and finishes has built it', async function(){
+        const project = makeProject();
+        const server = await startServer(project, ['--dev', '--built']);
+        const state = function(){
+            try { return JSON.parse(fs.readFileSync(path.join(project, 'dx-server', '_buildStatus.tmp'), 'utf8')).state; }
+            catch(e){ return ''; }
+        };
+        try {
+            server.child.stdin.write('Building...\n');
+            await sleep(300);
+            assert.equal(state(), 'compilation');
+            server.child.stdin.end();
+            assert.ok(await waitFor(function(){ return state() === 'built'; }, 4000), state());
+        }
+        finally {
+            await stopServer(server);
+            removeDir(project);
+        }
+    });
+
+    it('without a build state, only the entry point reloads the page', async function(){
+        const project = makeProject();
+        const server = await startServer(project, ['--dev']);
+        let stream;
+        try {
+            stream = await openLiveReload(server.port);
+            await sleep(500);
+            stream.messages.length = 0;
+            fs.writeFileSync(path.join(project, 'www', 'bundle.js'), 'console.log(1);');
+            await sleep(2000);
+            assert.equal(stream.messages.includes('update'), false, stream.messages.join(','));
+        }
+        finally {
+            if(stream){ stream.request.destroy(); }
+            await stopServer(server);
+            removeDir(project);
+        }
+    });
+
+    it('a build state left by a producer that was killed does not count', async function(){
+        const project = makeProject();
+        const status = path.join(project, 'dx-server', '_buildStatus.tmp');
+        fs.mkdirSync(path.join(project, 'dx-server'));
+        fs.writeFileSync(status, JSON.stringify({ state: 'built', error: '', time: 1 }));
+        fs.utimesSync(status, new Date(Date.now() - 60000), new Date(Date.now() - 60000));
+        const server = await startServer(project, ['--dev']);
+        let stream;
+        const edited = async function(content){
+            stream.messages.length = 0;
+            fs.writeFileSync(path.join(project, 'www', 'bundle.js'), content);
+            await sleep(2000);
+            return stream.messages.includes('update');
+        };
+        try {
+            stream = await openLiveReload(server.port);
+            await sleep(500);
+            assert.equal(await edited('1'), false);
+            // Another terminal runs "--built --ingest".
+            fs.writeFileSync(status, JSON.stringify({ state: 'built', error: '', time: Date.now() }));
+            assert.equal(await edited('2'), true);
+        }
+        finally {
+            if(stream){ stream.request.destroy(); }
+            await stopServer(server);
+            removeDir(project);
+        }
+    });
+
+    it('--no-bundler reloads a site without "index.html" in its root', async function(){
+        const project = makeProject();
+        fs.rmSync(path.join(project, 'www', 'index.html'));
+        const server = await startServer(project, ['--dev', '--no-bundler']);
+        let stream;
+        try {
+            stream = await openLiveReload(server.port);
+            await sleep(500);
+            for(const content of ['one', 'two', 'three']){
+                stream.messages.length = 0;
+                fs.writeFileSync(path.join(project, 'www', 'about.html'), content);
+                assert.ok(await waitFor(function(){ return stream.messages.some(function(message){ return isNaN(Number(message)); }); }, 4000), content);
+            }
+        }
+        finally {
+            if(stream){ stream.request.destroy(); }
+            await stopServer(server);
+            removeDir(project);
         }
     });
 

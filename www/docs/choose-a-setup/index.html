@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<!-- Generated from README.md: edit that file and run "npm run docs". -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose a setup · DX Server</title>
+<meta name="description" content="The only thing to decide is how DX Server knows that it has to reload the page.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DX Server">
+<meta property="og:title" content="Choose a setup · DX Server">
+<meta property="og:description" content="The only thing to decide is how DX Server knows that it has to reload the page.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ebebeb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../site.css">
+<script src="../../site.js"></script>
+</head>
+<body class="docs">
+<a class="skip" href="#content">Skip to the content</a>
+<header class="top" data-root="../../">
+<a class="brand" href="../../"><svg viewBox="0 0 28 24" width="28" height="24" aria-hidden="true"><path class="tone-1" d="M0 0h7v24H0z"/><path class="tone-2" d="M7 0h7v24H7z"/><path class="tone-3" d="M14 1.4A12 12 0 0 1 21 7v10a12 12 0 0 1-7 5.6z"/><path class="tone-4" d="M21 7a12 12 0 0 1 0 10z"/></svg>DX Server</a>
+<nav aria-label="Main">
+<a href="../../docs/" aria-current="true">Docs</a>
+<a href="../../docs/command-line/">Command line</a>
+<a class="wide" href="https://github.com/okzgn/dx-server-js">GitHub</a>
+</nav>
+</header>
+<div class="bar"><button type="button" popovertarget="pages">Menu</button><span>Getting started</span></div>
+<div class="columns">
+<nav id="pages" class="pages" aria-label="Documentation" popover>
+<button type="button" class="close" popovertarget="pages" popovertargetaction="hide">Close</button>
+<p>Getting started</p>
+<ul>
+<li><a href="../">Quick start</a></li>
+<li><a href="#content" aria-current="page">Choose a setup</a></li>
+<li><a href="../development-and-production/">Development and production</a></li>
+</ul>
+<p>Guides</p>
+<ul>
+<li><a href="../live-reload/">Live reload</a></li>
+<li><a href="../build-ingestion/">Build ingestion</a></li>
+<li><a href="../watch-commands/">Watch commands</a></li>
+<li><a href="../routing-and-fallback/">Routing and fallback</a></li>
+<li><a href="../custom-middleware/">Custom middleware</a></li>
+<li><a href="../https/">HTTPS</a></li>
+<li><a href="../translation-files/">Translation files</a></li>
+<li><a href="../frontend-patches/">Frontend patches</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../command-line/">Command line</a></li>
+<li><a href="../network-access/">Network access</a></li>
+<li><a href="../ports-and-processes/">Ports and processes</a></li>
+<li><a href="../security-headers/">Security headers</a></li>
+<li><a href="../files-and-folders/">Files and folders</a></li>
+<li><a href="../troubleshooting/">Troubleshooting</a></li>
+</ul>
+<p>Project</p>
+<ul>
+<li><a href="../contributing/">Contributing</a></li>
+</ul>
+<p class="version">Version 3.1.0</p>
+</nav>
+<main id="content" tabindex="-1">
+<article>
+<h1>Choose a setup</h1>
+<p>The only thing to decide is how DX Server knows that it has to reload the page.</p>
+<table role="table">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Your project</th><th scope="col" role="columnheader">Command</th><th scope="col" role="columnheader">The page reloads when</th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row"><th scope="row" role="rowheader">Plain HTML, CSS and JavaScript</th><td role="cell" data-label="Command"><code class="phrase"><span>npx</span> <span>dx-server-js</span> <span>--no-bundler</span></code></td><td role="cell" data-label="The page reloads when">Any file of the public folder changes</td></tr>
+<tr role="row"><th scope="row" role="rowheader">A bundler that rewrites <code>index.html</code> in each build</th><td role="cell" data-label="Command"><code class="phrase"><span>npx</span> <span>dx-server-js</span></code></td><td role="cell" data-label="The page reloads when"><code>index.html</code> changes</td></tr>
+<tr role="row"><th scope="row" role="rowheader">A bundler with a watch mode</th><td role="cell" data-label="Command"><code class="phrase"><span>npm</span> <span>run</span> <span>build:watch</span> <span>|</span> <span>npx</span> <span>dx-server-js</span> <span>--built</span></code></td><td role="cell" data-label="The page reloads when">The build finishes without errors</td></tr>
+<tr role="row"><th scope="row" role="rowheader">A build command without a watch mode</th><td role="cell" data-label="Command"><code class="phrase"><span>npx</span> <span>dx-server-js</span> <span>--no-bundler</span> <span>--watch</span> <span>./src</span> <span>--watch-command</span> <span>&quot;node</span> <span>build.js&quot;</span></code></td><td role="cell" data-label="The page reloads when">A source or its result changes</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Production</th><td role="cell" data-label="Command"><code class="phrase"><span>npx</span> <span>dx-server-js</span> <span>--prod</span> <span>--port</span> <span>8080</span></code></td><td role="cell" data-label="The page reloads when">Never</td></tr>
+</tbody>
+</table>
+<p>If your files are not in <code>www</code>, add <a class="option" href="../command-line/#public"><code class="phrase"><span>--public</span> <span>./dist</span></code></a> (or the folder of your build) to any of them.</p>
+</article>
+<p class="edit">Is something wrong or missing? <a href="https://github.com/okzgn/dx-server-js/edit/main/README.md">Edit this page</a></p>
+<nav class="steps" aria-label="Previous and next page">
+<a class="previous" href="../"><span>Previous</span>Quick start</a>
+<a class="next" href="../development-and-production/"><span>Next</span>Development and production</a>
+</nav>
+</main>
+<div class="sections">
+
+</div>
+</div>
+<footer class="bottom">
+<div class="wedge" aria-hidden="true"></div>
+<p>MIT License. Copyright © 2026 <a href="https://okzgn.com">OKZGN</a></p>
+<nav aria-label="Project">
+<a href="../../docs/">Docs</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/CHANGELOG.md">Changelog</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/SECURITY.md">Security</a>
+<a href="https://www.npmjs.com/package/dx-server-js">npm</a>
+<a href="https://github.com/okzgn/dx-server-js/issues">Issues</a>
+</nav>
+</footer>
+</body>
+</html>

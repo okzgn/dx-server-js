@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<!-- Generated from README.md: edit that file and run "npm run docs". -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Custom middleware · DX Server</title>
+<meta name="description" content="Create dx-server.middleware.js in the root of your project. It is an Express middleware that sees every request before the files.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DX Server">
+<meta property="og:title" content="Custom middleware · DX Server">
+<meta property="og:description" content="Create dx-server.middleware.js in the root of your project. It is an Express middleware that sees every request before the files.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ebebeb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../site.css">
+<script src="../../site.js"></script>
+</head>
+<body class="docs">
+<a class="skip" href="#content">Skip to the content</a>
+<header class="top" data-root="../../">
+<a class="brand" href="../../"><svg viewBox="0 0 28 24" width="28" height="24" aria-hidden="true"><path class="tone-1" d="M0 0h7v24H0z"/><path class="tone-2" d="M7 0h7v24H7z"/><path class="tone-3" d="M14 1.4A12 12 0 0 1 21 7v10a12 12 0 0 1-7 5.6z"/><path class="tone-4" d="M21 7a12 12 0 0 1 0 10z"/></svg>DX Server</a>
+<nav aria-label="Main">
+<a href="../../docs/" aria-current="true">Docs</a>
+<a href="../../docs/command-line/">Command line</a>
+<a class="wide" href="https://github.com/okzgn/dx-server-js">GitHub</a>
+</nav>
+</header>
+<div class="bar"><button type="button" popovertarget="pages">Menu</button><span>Guides</span></div>
+<div class="columns">
+<nav id="pages" class="pages" aria-label="Documentation" popover>
+<button type="button" class="close" popovertarget="pages" popovertargetaction="hide">Close</button>
+<p>Getting started</p>
+<ul>
+<li><a href="../">Quick start</a></li>
+<li><a href="../choose-a-setup/">Choose a setup</a></li>
+<li><a href="../development-and-production/">Development and production</a></li>
+</ul>
+<p>Guides</p>
+<ul>
+<li><a href="../live-reload/">Live reload</a></li>
+<li><a href="../build-ingestion/">Build ingestion</a></li>
+<li><a href="../watch-commands/">Watch commands</a></li>
+<li><a href="../routing-and-fallback/">Routing and fallback</a></li>
+<li><a href="#content" aria-current="page">Custom middleware</a><ul class="here">
+<li><a href="#proxy-an-api">Proxy an API</a></li>
+<li><a href="#change-a-header">Change a header</a></li>
+<li><a href="#es-modules">ES modules</a></li>
+<li><a href="#errors">Errors</a></li>
+<li><a href="#options-requests"><code>OPTIONS</code> requests</a></li>
+<li><a href="#reserved-paths">Reserved paths</a></li>
+</ul></li>
+<li><a href="../https/">HTTPS</a></li>
+<li><a href="../translation-files/">Translation files</a></li>
+<li><a href="../frontend-patches/">Frontend patches</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../command-line/">Command line</a></li>
+<li><a href="../network-access/">Network access</a></li>
+<li><a href="../ports-and-processes/">Ports and processes</a></li>
+<li><a href="../security-headers/">Security headers</a></li>
+<li><a href="../files-and-folders/">Files and folders</a></li>
+<li><a href="../troubleshooting/">Troubleshooting</a></li>
+</ul>
+<p>Project</p>
+<ul>
+<li><a href="../contributing/">Contributing</a></li>
+</ul>
+<p class="version">Version 3.1.0</p>
+</nav>
+<main id="content" tabindex="-1">
+<article>
+<h1>Custom middleware</h1>
+<p>Create <code>dx-server.middleware.js</code> in the root of your project. It is an Express middleware that sees every request before the files:</p>
+<pre class="file" tabindex="0"><code><b>module</b>.exports = <b>function</b>(req, res, next){
+    <b>if</b>(req.path === <span>'/api/user'</span>){
+        <b>return</b> res.json({ name: <span>'Ada'</span> });
+    }
+    next();
+};</code></pre>
+<p>In <a class="option" href="../command-line/#dev"><code>--dev</code></a> you can create, edit or delete the file without restarting the server. Between changes the module stays loaded, so its variables keep their values, like in <a class="option" href="../command-line/#prod"><code>--prod</code></a>. The modules that it requires are not reloaded.</p>
+<h2 id="proxy-an-api"><a class="self" href="#proxy-an-api">Proxy an API</a></h2>
+<p>Your page and your API share the origin, so there is no CORS to configure:</p>
+<pre class="file" tabindex="0"><code><b>const</b> http = require(<span>'http'</span>);
+
+<b>module</b>.exports = <b>function</b>(req, res, next){
+    <b>if</b>(!req.path.startsWith(<span>'/api/'</span>)){ <b>return</b> next(); }
+
+    <b>const</b> request = http.request({
+        host: <span>'127.0.0.1'</span>,
+        port: 4000,
+        method: req.method,
+        path: req.url,
+        headers: req.headers
+    }, <b>function</b>(response){
+        res.writeHead(response.statusCode, response.headers);
+        response.pipe(res);
+    });
+    request.on(<span>'error'</span>, <b>function</b>(){ res.status(502).end(); });
+    req.pipe(request);
+};</code></pre>
+<p>Bodies reach your middleware without being parsed, so you can stream them. To read JSON, install Express in your project and use <code>express.json()</code>.</p>
+<h2 id="change-a-header"><a class="self" href="#change-a-header">Change a header</a></h2>
+<pre class="file" tabindex="0"><code><b>module</b>.exports = <b>function</b>(req, res, next){
+    res.setHeader(<span>'X-Robots-Tag'</span>, <span>'noindex'</span>);
+    next();
+};</code></pre>
+<p><code>res.setHeader</code> also replaces any of the <a href="../security-headers/">security headers</a>.</p>
+<h2 id="es-modules"><a class="self" href="#es-modules">ES modules</a></h2>
+<p>Use <code class="phrase"><span>export</span> <span>default</span></code> in a project with <code class="phrase"><span>&quot;type&quot;:</span> <span>&quot;module&quot;</span></code>:</p>
+<pre class="file" tabindex="0"><code><b>export</b> <b>default</b> <b>function</b>(req, res, next){
+    next();
+}</code></pre>
+<p>Or fix the format with the extension: <code>dx-server.middleware.cjs</code> or <code>dx-server.middleware.mjs</code>. The first file that exists is loaded, in this order: <code>.js</code>, <code>.cjs</code>, <code>.mjs</code>.</p>
+<h2 id="errors"><a class="self" href="#errors">Errors</a></h2>
+<table role="table">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader"><span class="hidden">Topic</span></th><th scope="col" role="columnheader"><a class="option" href="../command-line/#dev"><code>--dev</code></a></th><th scope="col" role="columnheader"><a class="option" href="../command-line/#prod"><code>--prod</code></a></th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row"><th scope="row" role="rowheader">The file cannot be loaded</th><td role="cell" data-label="--dev">Reported once; requests continue without it until you fix it</td><td role="cell" data-label="--prod">The server exits with code <code>1</code></td></tr>
+<tr role="row"><th scope="row" role="rowheader">It throws, or its promise is rejected</th><td role="cell" data-label="--dev">Reported; the request continues</td><td role="cell" data-label="--prod">The request gets a <code>500</code> and never continues</td></tr>
+</tbody>
+</table>
+<p><a class="option" href="../command-line/#prod"><code>--prod</code></a> is strict because your middleware may be what protects a page. The browser only receives the status of an error, never its message nor its stack: they are printed in your terminal.</p>
+<h2 id="options-requests"><a class="self" href="#options-requests"><code>OPTIONS</code> requests</a></h2>
+<p>Your middleware receives them too, CORS preflights included. A preflight that you pass to <code>next()</code> is answered with <code>204</code>. If your middleware asks for credentials, let <code>OPTIONS</code> pass: browsers send preflights without them.</p>
+<h2 id="reserved-paths"><a class="self" href="#reserved-paths">Reserved paths</a></h2>
+<p>These paths belong to DX Server and do not reach your middleware while they are active:</p>
+<table role="table">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Path</th><th scope="col" role="columnheader">Method</th><th scope="col" role="columnheader">Active in</th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row"><th scope="row" role="rowheader"><code>/dx-client.js</code></th><td role="cell" data-label="Method"><code>GET</code></td><td role="cell" data-label="Active in"><a class="option" href="../command-line/#dev"><code>--dev</code></a> and <a class="option" href="../command-line/#prod"><code>--prod</code></a> (in <a class="option" href="../command-line/#prod"><code>--prod</code></a> it is an empty script)</td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>/dx-update</code></th><td role="cell" data-label="Method"><code>GET</code></td><td role="cell" data-label="Active in"><a class="option" href="../command-line/#dev"><code>--dev</code></a></td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>/dx-start-update</code></th><td role="cell" data-label="Method"><code>GET</code></td><td role="cell" data-label="Active in"><a class="option" href="../command-line/#dev"><code>--dev</code></a></td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>/dx-lang</code></th><td role="cell" data-label="Method"><code>POST</code></td><td role="cell" data-label="Active in"><a class="option" href="../command-line/#dev"><code>--dev</code></a>, unless <a class="option" href="../command-line/#no-lang"><code>--no-lang</code></a></td></tr>
+</tbody>
+</table>
+<p>With another mode or method they are normal paths, but <a class="option" href="../command-line/#cors"><code>--cors</code></a> never applies to them.</p>
+</article>
+<p class="edit">Is something wrong or missing? <a href="https://github.com/okzgn/dx-server-js/edit/main/README.md">Edit this page</a></p>
+<nav class="steps" aria-label="Previous and next page">
+<a class="previous" href="../routing-and-fallback/"><span>Previous</span>Routing and fallback</a>
+<a class="next" href="../https/"><span>Next</span>HTTPS</a>
+</nav>
+</main>
+<div class="sections">
+<nav aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#proxy-an-api">Proxy an API</a></li>
+<li><a href="#change-a-header">Change a header</a></li>
+<li><a href="#es-modules">ES modules</a></li>
+<li><a href="#errors">Errors</a></li>
+<li><a href="#options-requests"><code>OPTIONS</code> requests</a></li>
+<li><a href="#reserved-paths">Reserved paths</a></li>
+</ul>
+</nav>
+</div>
+</div>
+<footer class="bottom">
+<div class="wedge" aria-hidden="true"></div>
+<p>MIT License. Copyright © 2026 <a href="https://okzgn.com">OKZGN</a></p>
+<nav aria-label="Project">
+<a href="../../docs/">Docs</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/CHANGELOG.md">Changelog</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/SECURITY.md">Security</a>
+<a href="https://www.npmjs.com/package/dx-server-js">npm</a>
+<a href="https://github.com/okzgn/dx-server-js/issues">Issues</a>
+</nav>
+</footer>
+</body>
+</html>

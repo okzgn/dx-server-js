@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<!-- Generated from README.md: edit that file and run "npm run docs". -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contributing · DX Server</title>
+<meta name="description" content="DX Server is plain JavaScript that Node.js runs as it is, without a build step. To check a change.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DX Server">
+<meta property="og:title" content="Contributing · DX Server">
+<meta property="og:description" content="DX Server is plain JavaScript that Node.js runs as it is, without a build step. To check a change.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ebebeb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../site.css">
+<script src="../../site.js"></script>
+</head>
+<body class="docs">
+<a class="skip" href="#content">Skip to the content</a>
+<header class="top" data-root="../../">
+<a class="brand" href="../../"><svg viewBox="0 0 28 24" width="28" height="24" aria-hidden="true"><path class="tone-1" d="M0 0h7v24H0z"/><path class="tone-2" d="M7 0h7v24H7z"/><path class="tone-3" d="M14 1.4A12 12 0 0 1 21 7v10a12 12 0 0 1-7 5.6z"/><path class="tone-4" d="M21 7a12 12 0 0 1 0 10z"/></svg>DX Server</a>
+<nav aria-label="Main">
+<a href="../../docs/" aria-current="true">Docs</a>
+<a href="../../docs/command-line/">Command line</a>
+<a class="wide" href="https://github.com/okzgn/dx-server-js">GitHub</a>
+</nav>
+</header>
+<div class="bar"><button type="button" popovertarget="pages">Menu</button><span>Project</span></div>
+<div class="columns">
+<nav id="pages" class="pages" aria-label="Documentation" popover>
+<button type="button" class="close" popovertarget="pages" popovertargetaction="hide">Close</button>
+<p>Getting started</p>
+<ul>
+<li><a href="../">Quick start</a></li>
+<li><a href="../choose-a-setup/">Choose a setup</a></li>
+<li><a href="../development-and-production/">Development and production</a></li>
+</ul>
+<p>Guides</p>
+<ul>
+<li><a href="../live-reload/">Live reload</a></li>
+<li><a href="../build-ingestion/">Build ingestion</a></li>
+<li><a href="../watch-commands/">Watch commands</a></li>
+<li><a href="../routing-and-fallback/">Routing and fallback</a></li>
+<li><a href="../custom-middleware/">Custom middleware</a></li>
+<li><a href="../https/">HTTPS</a></li>
+<li><a href="../translation-files/">Translation files</a></li>
+<li><a href="../frontend-patches/">Frontend patches</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../command-line/">Command line</a></li>
+<li><a href="../network-access/">Network access</a></li>
+<li><a href="../ports-and-processes/">Ports and processes</a></li>
+<li><a href="../security-headers/">Security headers</a></li>
+<li><a href="../files-and-folders/">Files and folders</a></li>
+<li><a href="../troubleshooting/">Troubleshooting</a></li>
+</ul>
+<p>Project</p>
+<ul>
+<li><a href="#content" aria-current="page">Contributing</a><ul class="here">
+<li><a href="#license">License</a></li>
+</ul></li>
+</ul>
+<p class="version">Version 3.1.0</p>
+</nav>
+<main id="content" tabindex="-1">
+<article>
+<h1>Contributing</h1>
+<p>DX Server is plain JavaScript that Node.js runs as it is, without a build step. To check a change:</p>
+<pre class="terminal" tabindex="0"><code><span>npm</span> <span>install</span>
+<span>npm</span> <span>run</span> <span>lint</span>
+<span>npm</span> <span>test</span></code></pre>
+<ul>
+<li><code>bin/index.js</code> only starts the program. The code is in <code>lib/</code>, with a module for each part: configuration, HTTPS, port, live reload, ingestion, watcher, routing.</li>
+<li><code>lib/client/</code> is the code that runs in the browser. It is written in ES5, for old browsers.</li>
+<li><code>test/</code> has unit tests and tests that start real servers on free ports. <code>DX_SERVER_BIN</code> runs them against another build of DX Server.</li>
+<li><code>www/</code> is the documentation site. <code class="phrase"><span>node</span> <span>bin/index.js</span> <span>--no-bundler</span></code> opens it.</li>
+</ul>
+<p><strong>This file is the source of the documentation.</strong> The pages of <code>www/docs/</code> are generated from it: after editing it, run <code class="phrase"><span>npm</span> <span>run</span> <span>docs</span></code> and commit the result. A test fails if you forget it.</p>
+<p>The tests run on Linux, Windows and macOS, with Node.js 22.22, 24 and 26, in each push and pull request.</p>
+<p>Security reports are private: see <a href="https://github.com/okzgn/dx-server-js/blob/main/SECURITY.md">SECURITY.md</a>. The changes of each version are in <a href="https://github.com/okzgn/dx-server-js/blob/main/CHANGELOG.md">CHANGELOG.md</a>.</p>
+<h2 id="license"><a class="self" href="#license">License</a></h2>
+<p><a href="https://github.com/okzgn/dx-server-js/blob/main/LICENSE">MIT</a>. Copyright © 2026 <a href="https://okzgn.com">OKZGN</a>.</p>
+</article>
+<p class="edit">Is something wrong or missing? <a href="https://github.com/okzgn/dx-server-js/edit/main/README.md">Edit this page</a></p>
+<nav class="steps" aria-label="Previous and next page">
+<a class="previous" href="../troubleshooting/"><span>Previous</span>Troubleshooting</a>
+</nav>
+</main>
+<div class="sections">
+<nav aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#license">License</a></li>
+</ul>
+</nav>
+</div>
+</div>
+<footer class="bottom">
+<div class="wedge" aria-hidden="true"></div>
+<p>MIT License. Copyright © 2026 <a href="https://okzgn.com">OKZGN</a></p>
+<nav aria-label="Project">
+<a href="../../docs/">Docs</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/CHANGELOG.md">Changelog</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/SECURITY.md">Security</a>
+<a href="https://www.npmjs.com/package/dx-server-js">npm</a>
+<a href="https://github.com/okzgn/dx-server-js/issues">Issues</a>
+</nav>
+</footer>
+</body>
+</html>

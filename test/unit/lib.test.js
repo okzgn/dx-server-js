@@ -8,16 +8,20 @@ const os = require('node:os');
 const path = require('node:path');
 
 const { isInside, isPortableFileName, hasDotSegment } = require('../../lib/paths');
-const { escapeHTML, correctNumberValue, jsonFormatOf, formatJSON } = require('../../lib/utils');
-const { isLoopbackAddress, hostnameFromHostHeader, isSameOriginRequest, peerAllowlist, requestAcceptsHTMLDocument, isInternalPath, isActiveInternalRoute } = require('../../lib/request-trust');
+const { escapeHTML, jsonFormatOf, formatJSON } = require('../../lib/utils');
+const { clientKey, isLoopbackAddress, hostnameFromHostHeader, isTrustedHostHeader, isLocalOrigin, isSameOriginRequest, peerAllowlist, requestAcceptsHTMLDocument, isInternalPath, isActiveInternalRoute } = require('../../lib/request-trust');
 const { analyzeChunks } = require('../../lib/ingest');
-const { endsWithWordCharacter } = require('../../lib/ingestion');
+const { endsWithWordCharacter, limitToBytes } = require('../../lib/ingestion');
 const { splitCommand } = require('../../lib/command');
 const { compileKeyword, splitKeywords } = require('../../lib/keywords');
 const { withFileLock } = require('../../lib/file-lock');
 const { readBuildStatus, writeBuildStatus } = require('../../lib/build-state');
 const { createFiles } = require('../../lib/files');
 const { killProcessTree } = require('../../lib/watch-command');
+const { addressConflicts, probedAddresses, parseLsofOutput, parseWindowsNetstat, parseSSOutput } = require('../../lib/port');
+const { certificateDomains } = require('../../lib/ssl');
+const { ClientRegistry } = require('../../lib/client-registry');
+const client = require('../../lib/client');
 
 describe('lib/command', function(){
     it('splitCommand keeps quoted parts anywhere in an argument', function(){
@@ -43,12 +47,6 @@ describe('lib/keywords', function(){
         assert.deepEqual(splitKeywords('code.{2,4}done, (incomplete'), ['code.{2,4}done', '(incomplete']);
     });
 });
-const { addressConflicts, parseLsofOutput, parseWindowsNetstat, parseSSOutput } = require('../../lib/port');
-const { clientKey } = require('../../lib/request-trust');
-const { limitToBytes } = require('../../lib/ingestion');
-const { certificateDomains } = require('../../lib/ssl');
-const client = require('../../lib/client');
-
 describe('lib/client', function(){
     it('jsLiteral escapes quotes, backslashes, new lines, line separators and "<"', function(){
         const value = 'a\'b\\c\nd<e>f' + String.fromCharCode(0x2028);
@@ -112,7 +110,6 @@ describe('lib/ssl certificateDomains', function(){
         assert.ok(certificateDomains('192.168.77.5').includes('192.168.77.5'));
     });
 });
-const { ClientRegistry } = require('../../lib/client-registry');
 
 describe('lib/port', function(){
     it('parseWindowsNetstat only takes sockets listening on exactly the port (any language)', function(){
@@ -126,16 +123,16 @@ describe('lib/port', function(){
             '  TCP    192.168.1.5:51000      10.0.0.2:80            TIME_WAIT        0',
             '  UDP    0.0.0.0:80             *:*                                     400'
         ].join('\r\n');
-        assert.deepEqual(parseWindowsNetstat(output, 80), [100, 101]);
-        assert.deepEqual(parseWindowsNetstat(output, 8080), [200]);
-        assert.deepEqual(parseWindowsNetstat(output, 8), []);
+        assert.deepEqual(parseWindowsNetstat(output, 80, '::'), [100, 101]);
+        assert.deepEqual(parseWindowsNetstat(output, 8080, '::'), [200]);
+        assert.deepEqual(parseWindowsNetstat(output, 8, '::'), []);
         assert.deepEqual(parseWindowsNetstat(output, 80, '127.0.0.1'), [100, 101]);
         assert.deepEqual(parseWindowsNetstat(output, 80, '10.0.0.9'), [100, 101]);
     });
 
     it('parseSSOutput reads the PIDs of "ss -ltnp" and filters the bound address', function(){
         const output = 'LISTEN 0 511 *:3000 *:* users:(("node",pid=1234,fd=20),("node",pid=1235,fd=20))';
-        assert.deepEqual(parseSSOutput(output), [1234, 1235]);
+        assert.deepEqual(parseSSOutput(output, '::'), [1234, 1235]);
         assert.deepEqual(parseSSOutput(output, '192.0.2.10'), [1234, 1235]);
         const loopback = 'LISTEN 0 511 127.0.0.1:3000 0.0.0.0:* users:(("node",pid=42,fd=20))';
         assert.deepEqual(parseSSOutput(loopback, '127.0.0.1'), [42]);
@@ -154,7 +151,6 @@ describe('lib/port', function(){
     });
 
     it('a loopback server conflicts with every listener that "localhost" reaches', function(){
-        const { probedAddresses } = require('../../lib/port');
         for(const local of ['127.0.0.1:3000', '[::1]:3000', '0.0.0.0:3000', '[::]:3000', '*:3000']){
             assert.equal(addressConflicts(local, '127.0.0.1'), true, local + ' / 127.0.0.1');
             assert.equal(addressConflicts(local, '::1'), true, local + ' / ::1');
@@ -178,7 +174,7 @@ describe('lib/client-registry', function(){
         registry.touch('a'); // "a" is seen again: "b" is now the oldest one.
         assert.equal(registry.touch('d'), 'b');
         assert.equal(registry.has('b'), false);
-        assert.equal(registry.size, 3);
+        assert.equal(registry.clients.size, 3);
     });
 
     it('keeps the protected clients (open live-reload streams) while there are others', function(){
@@ -227,13 +223,6 @@ describe('lib/utils', function(){
         assert.equal(escapeHTML('<a href="x">\'&\'</a>'), '&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;');
     });
 
-    it('correctNumberValue keeps values inside the range and uses the default otherwise', function(){
-        assert.equal(correctNumberValue(10, 1, 100, 5), 10);
-        assert.equal(correctNumberValue(0, 1, 100, 5), 5);
-        assert.equal(correctNumberValue(NaN, 1, 100, 5), 5);
-        assert.equal(correctNumberValue(101, 1, 100, 5), 5);
-    });
-
     it('formatJSON keeps the indentation, line endings and final new line of the original text', function(){
         assert.equal(formatJSON({ a: 1 }, jsonFormatOf('{"a":0}')), '{"a":1}');
         assert.equal(formatJSON({ a: 1 }, jsonFormatOf('{\n    "a": 0\n}\n')), '{\n    "a": 1\n}\n');
@@ -278,6 +267,28 @@ describe('lib/request-trust', function(){
         const endpoints = ['/dx-client.js', '/dx-update'];
         for(const route of ['/dx-client.js', '/DX-client.js', '/dx-client.js/', '/DX-UPDATE//']){ assert.equal(isInternalPath(route, endpoints), true, route); }
         for(const route of ['/dx-panel', '/dx-icon.svg', '/', '/app/dx-client.js']){ assert.equal(isInternalPath(route, endpoints), false, route); }
+    });
+
+    it('isTrustedHostHeader accepts local names, IP addresses and the allowed ones', function(){
+        for(const host of ['localhost:8080', 'app.localhost', '10.0.0.5:8080', '[fe80::1]:80']){
+            assert.equal(isTrustedHostHeader(host), true, host);
+        }
+        for(const host of ['app.test', 'localhost.evil.example', '', undefined]){
+            assert.equal(isTrustedHostHeader(host), false, String(host));
+        }
+        assert.equal(isTrustedHostHeader('APP.test:3000', ['app.test']), true);
+        assert.equal(isTrustedHostHeader('a.example.com', ['.example.com']), true);
+        assert.equal(isTrustedHostHeader('badexample.com', ['.example.com']), false);
+    });
+
+    it('isLocalOrigin accepts pages of this machine or of the requested host name', function(){
+        assert.equal(isLocalOrigin('http://localhost:3000', 'localhost:8080'), true);
+        assert.equal(isLocalOrigin('https://[::1]:3000', 'localhost:8080'), true);
+        assert.equal(isLocalOrigin('http://192.168.1.20:3000', '192.168.1.20:8080'), true);
+        assert.equal(isLocalOrigin('http://192.168.1.30:3000', '192.168.1.20:8080'), false);
+        for(const origin of ['http://evil.example', 'null', '', undefined, 'file://', 'ftp://localhost']){
+            assert.equal(isLocalOrigin(origin, 'localhost:8080'), false, String(origin));
+        }
     });
 
     it('isActiveInternalRoute only skips the routes registered for the mode and method', function(){
@@ -408,6 +419,67 @@ describe('lib/file-lock', function(){
         }
     });
 
+    // Windows answers "EPERM" to the "open" of a lock that another process is just releasing.
+    it('many waiters of the same lock never fail', async function(){
+        const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'dx-server-lock-'));
+        const lockPath = path.join(folder, 'shared.lock');
+        const run = function(){ return withFileLock(lockPath, { timeout: 5000, stale: 10000 }, async function(){}); };
+        try {
+            for(let round = 0; round < 25; round++){ await Promise.all(Array.from({ length: 6 }, run)); }
+            assert.equal(fs.existsSync(lockPath), false);
+        }
+        finally {
+            fs.rmSync(folder, { recursive: true, force: true });
+        }
+    });
+
+    it('only one waiter at a time gets a lock left by a dead process', async function(){
+        const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'dx-server-lock-'));
+        const lockPath = path.join(folder, 'shared.lock');
+        const old = new Date(Date.now() - 60000);
+        const leave = function(file){
+            fs.writeFileSync(file, 'dead');
+            fs.utimesSync(file, old, old);
+        };
+        let active = 0;
+        let maximum = 0;
+        const run = function(){
+            return withFileLock(lockPath, { timeout: 5000, stale: 10000 }, async function(){
+                maximum = Math.max(maximum, ++active);
+                await new Promise(function(resolve){ setTimeout(resolve, 5); });
+                active--;
+            });
+        };
+        try {
+            for(let round = 0; round < 40; round++){
+                leave(lockPath);
+                await Promise.all(Array.from({ length: 6 }, run));
+            }
+            assert.equal(maximum, 1);
+
+            // A process that died while removing the stale lock does not block the next ones.
+            leave(lockPath);
+            leave(lockPath + '.stale');
+            await run();
+            assert.deepEqual(fs.readdirSync(folder), []);
+        }
+        finally {
+            fs.rmSync(folder, { recursive: true, force: true });
+        }
+    });
+
+    it('a lock path that is a broken link ends at the timeout', { skip: process.platform === 'win32' && 'links need privileges' }, async function(){
+        const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'dx-server-lock-'));
+        const lockPath = path.join(folder, 'shared.lock');
+        try {
+            fs.symlinkSync(path.join(folder, 'missing'), lockPath);
+            await assert.rejects(withFileLock(lockPath, { timeout: 200, stale: 5000 }, async function(){}), { code: 'ELOCKED' });
+        }
+        finally {
+            fs.rmSync(folder, { recursive: true, force: true });
+        }
+    });
+
     it('rejects when the lock is held and removes a lock left by a dead process', async function(){
         const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'dx-server-lock-'));
         const lockPath = path.join(folder, 'shared.lock');
@@ -486,6 +558,34 @@ describe('lib/files writeFileAtomic', function(){
     });
 });
 
+describe('lib/watcher ignored files', function(){
+    it('ignores its own reference files, also with the separators that chokidar gives on Windows', function(){
+        const { createWatcher } = require('../../lib/watcher');
+        const coreFolder = path.resolve('project', 'dx-server');
+        const ctx = { coreFolder, browserOpenReferenceFilePath: path.join(coreFolder, '_browserOpen.tmp'), customIgnoredOnWatching: [] };
+        const { ignoredOnWatching } = createWatcher(ctx, {});
+        for(const [name, expected] of [['_browserOpen.tmp', true], ['_server-8080.tmp', true], ['_buildStatus.tmp', false]]){
+            const file = path.join(coreFolder, name);
+            assert.equal(ignoredOnWatching(file), expected, name);
+            assert.equal(ignoredOnWatching(file.replace(/\\/g, '/')), expected, name);
+        }
+    });
+});
+
+describe('lib/request-trust machine name', function(){
+    it('accepts the complete name and its first part', function(){
+        const original = os.hostname;
+        try {
+            os.hostname = function(){ return 'Dev1.corp.example'; };
+            for(const name of ['dev1.corp.example', 'dev1', 'DEV1:8080', 'dev1.local']){ assert.equal(isTrustedHostHeader(name), true, name); }
+            for(const name of ['corp.example', 'dev1.evil.test', 'dev', 'dev1.corp.example.evil.test']){ assert.equal(isTrustedHostHeader(name), false, name); }
+        }
+        finally {
+            os.hostname = original;
+        }
+    });
+});
+
 describe('lib/config defaults', function(){
     const { createContext } = require('../../lib/context');
     const { parseConfig } = require('../../lib/config');
@@ -507,6 +607,17 @@ describe('lib/config defaults', function(){
         assert.equal(lan.langFromNetworkAllowed, true);
     });
 
+    it('--dev does not use the standard ports by default, --prod does', async function(){
+        for(const [argv, port] of [[[], 8080], [['--ssl'], 8443], [['--prod'], 80], [['--prod', '--ssl'], 443], [['--port', '80'], 80]]){
+            assert.equal((await configFor(argv)).port, port, argv.join(' '));
+        }
+    });
+
+    it('only "--kill" allows stopping any process', async function(){
+        assert.equal((await configFor(['--dev'])).killAnyProcess, false);
+        assert.equal((await configFor(['--dev', '--kill'])).killAnyProcess, true);
+    });
+
     it('the port is freed by default in --dev, and in --prod only with --kill', async function(){
         assert.equal((await configFor(['--dev'])).killModeOFF, false);
         assert.equal((await configFor(['--dev', '--no-kill'])).killModeOFF, true);
@@ -515,7 +626,220 @@ describe('lib/config defaults', function(){
     });
 });
 
+describe('lib/config list of options', function(){
+    const { optionLines } = require('../../lib/config');
+    const text = 'Set the network interface address that the server will bind to. Defaults to "127.0.0.1" in "--dev".';
+    const description = { '--dev': 'Development mode.', '--network <ip>': text };
+
+    it('without a terminal each option is one line', function(){
+        assert.deepEqual(optionLines(description, 0), ['  --dev           Development mode.', '  --network <ip>  ' + text]);
+    });
+
+    it('in a terminal a long description continues under its own column, and no line fills the terminal', function(){
+        const lines = optionLines(description, 70);
+        assert.equal(lines[0], '  --dev           Development mode.');
+        const pieces = lines[1].split('\n');
+        assert.ok(pieces.length > 1);
+        assert.ok(pieces.every(function(piece){ return piece.length < 70; }));
+        assert.ok(pieces.slice(1).every(function(piece){ return piece.startsWith(' '.repeat(18)) && piece[18] !== ' '; }));
+        assert.equal(pieces.map(function(piece){ return piece.slice(18); }).join(' '), text);
+        assert.ok(pieces[0].startsWith('  --network <ip>  Set the network'));
+    });
+
+    it('in a wide terminal the lines keep a length that is easy to read', function(){
+        const pieces = optionLines(description, 240)[1].split('\n');
+        assert.ok(pieces.length > 1);
+        assert.ok(pieces.every(function(piece){ return piece.length < 100; }));
+    });
+
+    it('in a narrow terminal the description goes under the option', function(){
+        const pieces = optionLines(description, 40)[1].split('\n');
+        assert.equal(pieces[0], '  --network <ip>');
+        assert.ok(pieces.slice(1).every(function(piece){ return piece.startsWith('      ') && piece.length < 40; }));
+        assert.equal(pieces.slice(1).map(function(piece){ return piece.trim(); }).join(' '), text);
+    });
+});
+
+describe('lib/ingestion build states', function(){
+    const { createIngestion } = require('../../lib/ingestion');
+    const { loadBuildRules } = require('../../lib/build-rules');
+    const silent = function(){};
+    const Console = { log: silent, info: silent, warn: silent, error: silent };
+    const quiet = function(){ return new Promise(function(resolve){ setTimeout(resolve, 1600); }); };
+
+    // "feed" sends output as the piped process would, and returns the state published after it.
+    async function producer(args){
+        const rules = await loadBuildRules(args || {}, Console);
+        let state;
+        const files = { writeFile: async function(){}, writeFileAtomic: async function(file, content){ state = JSON.parse(content).state; } };
+        const ingestion = createIngestion({ builtReferenceFilePath: '_built.tmp', errorReferenceFilePath: '_error.tmp', buildStatusFilePath: '_buildStatus.tmp', ingestChunksLimit: 4096,
+            builtIngestErrorKeywordsList: rules.error, builtIngestConfirmKeywordsList: rules.confirm }, Console, files);
+        return async function(chunk){
+            ingestion.ingestChunk(chunk);
+            await ingestion.stop();
+            return state;
+        };
+    }
+
+    it('the default error word is not found inside file names or paths', async function(){
+        const { error } = await loadBuildRules({}, Console);
+        const found = function(line){ return analyzeChunks(line + '\n', 0, error, [], true).error; };
+        for(const line of ['ERROR in ./src/main.js', '✘ [ERROR] Could not resolve', 'src/a.ts(1,1): error TS2322: no', 'Build error.', 'error: nope', 'Building app...ERROR', 'Compiling...Error: boom', '--- ERROR ---']){
+            assert.equal(found(line), '\\bERROR\\b', line);
+        }
+        for(const line of ['dist/assets/error-page-abc123.js  1.2 kB', 'src/error/index.js', 'compiled error.js', 'my-error.css', 'Found 0 errors.']){
+            assert.equal(found(line), false, line);
+        }
+    });
+
+    it('reads a chunk in order: an error on a line after a confirmation wins', async function(){
+        const { error, confirm } = await loadBuildRules({ 'built-confirm-keywords': 'compiled successfully' }, Console);
+        const read = function(text){ return analyzeChunks(text, 0, error, confirm, true); };
+        assert.equal(read('compiled successfully\nERROR in x\n').error, '\\bERROR\\b');
+        assert.equal(read('compiled successfully\nERROR in x\n').confirm, false);
+        assert.equal(read('ERROR in x\ncompiled successfully\n').error, false);
+        assert.equal(read('compiled successfully, 0 ERROR lines\n').error, false);
+        assert.equal(read('ERROR old\ncompiled successfully\nERROR new\n').errorLine, 'ERROR new');
+    });
+
+    it('a line that announces a build is "compilation" until the next output', async function(){
+        const feed = await producer();
+        assert.equal(await feed('vite v7 building for production...\n'), 'compilation');
+        assert.equal(await feed('34 modules transformed.\n'), 'built');
+        assert.equal(await feed('Finished building in 2s\n'), 'built');
+        assert.equal(await feed('ERROR x\nCompiling...\n'), 'compilation');
+    });
+
+    it('a build announced and finished in the same piece of output is "built"', async function(){
+        const announced = async function(chunks, args){
+            const feed = await producer(args);
+            let last;
+            for(const chunk of chunks){ last = await feed(chunk); }
+            return last;
+        };
+        assert.equal(await announced(['vite v7 building for production...\ntransforming...\n34 modules transformed.\nbuilt in 1.2s\n']), 'built');
+        assert.equal(await announced(['Building...', '\nBuilt in 20ms\n']), 'built');
+        assert.equal(await announced(['ERROR old\nBuilding...\nBuilt in 20ms\n']), 'built');
+        assert.equal(await announced(['Building...\nERROR new\n']), 'error');
+        assert.equal(await announced(['Building...', '\n']), 'compilation');
+        assert.equal(await announced(['Building...\n34 modules\n'], { 'built-confirm-keywords': 'compiled successfully' }), 'compilation');
+    });
+
+    it('an error whose line looks like the announcement of a build is an error', async function(){
+        for(const chunks of [['Error building ./x: unexpected token...\n'], ['Error ', 'building ./x: unexpected token...\n'], ['ERROR: bundling failed, see the log above...\n']]){
+            const feed = await producer();
+            for(const chunk of chunks){ await feed(chunk); }
+            assert.equal(await feed('    at foo\n'), 'error', chunks.join('|'));
+        }
+    });
+
+    it('a state that could not be written is written again', async function(){
+        const rules = await loadBuildRules({}, Console);
+        const written = [];
+        let failures = 3;
+        const files = { writeFile: async function(){}, writeFileAtomic: async function(file, content){
+            if(failures-- > 0){ throw Object.assign(new Error('busy'), { code: 'EBUSY' }); }
+            written.push(JSON.parse(content).state);
+        } };
+        const ingestion = createIngestion({ builtReferenceFilePath: '_built.tmp', errorReferenceFilePath: '_error.tmp', buildStatusFilePath: '_buildStatus.tmp', ingestChunksLimit: 4096,
+            builtIngestErrorKeywordsList: rules.error, builtIngestConfirmKeywordsList: rules.confirm }, Console, files);
+        ingestion.ingestChunk('done\n');
+        await ingestion.stop();
+        assert.deepEqual(written, ['built']);
+    });
+
+    it('a long line of minified code does not block the server', async function(){
+        const feed = await producer();
+        const start = Date.now();
+        await feed('a=[...b];building=c;'.repeat(50000) + '\n');
+        await feed('building '.repeat(100000) + '\n');
+        assert.ok(Date.now() - start < 5000, (Date.now() - start) + ' ms');
+    });
+
+    it('an idle message after a pause does not clear an error', async function(){
+        const feed = await producer();
+        assert.equal(await feed('ERROR x\n'), 'error');
+        await quiet();
+        assert.equal(await feed('10:00:01 PM - Watching for file changes.\n[watch] waiting\n'), 'error');
+        await quiet();
+        assert.equal(await feed('[watch] build finished, watching for changes...\n'), 'built');
+    });
+
+    it('with confirm keywords only a confirmation or a new build ends an error', async function(){
+        const feed = await producer({ 'built-confirm-keywords': 'compiled successfully' });
+        assert.equal(await feed('ERROR x\n'), 'error');
+        await quiet();
+        assert.equal(await feed('some unrelated log line\n'), 'error');
+        assert.equal(await feed('compiled successfully\n'), 'built');
+        assert.equal(await feed('ERROR y\n'), 'error');
+        assert.equal(await feed('Rebuilding...\n'), 'compilation');
+        assert.equal(await feed('some unrelated log line\n'), 'compilation');
+        assert.equal(await feed('compiled successfully\n'), 'built');
+    });
+});
+
+describe('lib/ingestion state files', function(){
+    it('are written when the state changes, not with every piece of output', async function(){
+        const { createIngestion } = require('../../lib/ingestion');
+        const written = [];
+        const files = {
+            writeFile: async function(file){ written.push(path.basename(file)); },
+            writeFileAtomic: async function(file, content){ written.push(path.basename(file) + ' ' + JSON.parse(content).state); }
+        };
+        const silent = function(){};
+        const ctx = { builtReferenceFilePath: '_built.tmp', errorReferenceFilePath: '_error.tmp', buildStatusFilePath: '_buildStatus.tmp', ingestChunksLimit: 4096,
+            builtIngestErrorKeywordsList: [compileKeyword('boom', 'build')], builtIngestConfirmKeywordsList: [] };
+        const ingestion = createIngestion(ctx, { log: silent, info: silent, warn: silent, error: silent }, files);
+        const snapshots = function(){ return written.filter(function(name){ return name.startsWith('_buildStatus.tmp'); }); };
+
+        for(let chunk = 0; chunk < 200; chunk++){ ingestion.ingestChunk('line ' + chunk + '\n'); }
+        await ingestion.stop();
+        assert.deepEqual(snapshots(), ['_buildStatus.tmp built']);
+
+        ingestion.ingestChunk('boom\n');
+        await ingestion.stop();
+        assert.deepEqual(snapshots(), ['_buildStatus.tmp built', '_buildStatus.tmp error']);
+    });
+});
+
 describe('lib/watch-command', function(){
+    it('reports the exit code of a command that fails, not of one that ends well or that it stops', async function(){
+        const { createWatchCommand } = require('../../lib/watch-command');
+        const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'dx-server-exit-'));
+        fs.writeFileSync(path.join(folder, 'fail.js'), 'process.exit(3);');
+        fs.writeFileSync(path.join(folder, 'ok.js'), '');
+        fs.writeFileSync(path.join(folder, 'wait.js'), 'setTimeout(function(){}, 30000);');
+        const messages = [];
+        const record = function(){ messages.push(Array.from(arguments).join(' ')); };
+        const Console = { log: record, info: record, warn: record, error: record };
+        const ctx = { watchCommandModeON: true, shellModeON: false, shuttingDown: false, watchFolder: folder, mainFolder: folder, watchCommandTimeoutTime: 10 };
+        const watchCommand = createWatchCommand(ctx, Console, createFiles(Console));
+        const run = async function(command, expected){
+            ctx.watchCommand = command;
+            messages.length = 0;
+            watchCommand.onEvent('change', path.join(folder, 'file.js'));
+            const limit = Date.now() + 5000;
+            while(Date.now() < limit && !messages.some(function(message){ return expected.test(message); })){
+                await new Promise(function(resolve){ setTimeout(resolve, 20); });
+            }
+            assert.match(messages.join('\n'), expected);
+        };
+        try {
+            await run('node fail.js', /execution FAILED: node fail\.js > exit code 3/);
+            await run('node ok.js', /execution END/);
+            assert.doesNotMatch(messages.join('\n'), /FAILED/);
+            await run('node wait.js', /execution START/);
+            await watchCommand.stop();
+            await new Promise(function(resolve){ setTimeout(resolve, 200); });
+            assert.match(messages.join('\n'), /execution END/);
+            assert.doesNotMatch(messages.join('\n'), /FAILED/);
+        }
+        finally {
+            await watchCommand.stop();
+            fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
+        }
+    });
+
     it('suggests "--shell" when Windows refuses a ".cmd" command', { skip: process.platform !== 'win32' && 'Windows only' }, async function(){
         const { createWatchCommand } = require('../../lib/watch-command');
         const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'dx-server-cmd-'));
@@ -545,7 +869,7 @@ describe('lib/watch-command', function(){
         const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'dx-server-group-'));
         const pidFile = path.join(folder, 'child.pid');
         const script = path.join(folder, 'leader.js');
-        fs.writeFileSync(script, 'const { spawn } = require("child_process"); const fs = require("fs"); const child = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" }); fs.writeFileSync(process.argv[2], String(child.pid));');
+        fs.writeFileSync(script, 'const { spawn } = require("child_process"); const fs = require("fs"); const child = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" }); child.unref(); fs.writeFileSync(process.argv[2], String(child.pid));');
         const leader = spawn(process.execPath, [script, pidFile], { detached: true, stdio: 'ignore' });
         try {
             await new Promise(function(resolve, reject){

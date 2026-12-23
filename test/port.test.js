@@ -42,7 +42,12 @@ function listenIn(port, host){
     });
 }
 
-describe('freeing the port (--dev, or --prod --kill)', function(){
+const alive = function(pid){
+    try { process.kill(pid, 0); return true; }
+    catch(e){ return false; }
+};
+
+describe('freeing the port', function(){
     let root;
     before(function(){ root = makeProject(); });
     after(function(){ removeDir(root); });
@@ -89,6 +94,77 @@ describe('freeing the port (--dev, or --prod --kill)', function(){
         }
     });
 
+    it('--dev does not stop a process that is not a server of this project', { skip: !toolAvailable && 'no lsof/ss' }, async function(){
+        const [port] = await freePortPair();
+        const service = await listenIn(port);
+        // The record of a server that stopped without removing it: another PID uses the port now.
+        fs.mkdirSync(path.join(root, 'dx-server'), { recursive: true });
+        fs.writeFileSync(path.join(root, 'dx-server', '_server-' + port + '.tmp'), String(process.pid));
+        try {
+            await assert.rejects(startServer(root, ['--dev'], { kill: true, port: port }), /exited \(1\)[\s\S]*PORT IN USE[\s\S]*only stops a previous instance[\s\S]*"--kill"/);
+            assert.equal(alive(service.pid), true, 'the process of the port was stopped');
+        }
+        finally {
+            service.kill();
+        }
+    });
+
+    for(const extra of [[], ['--kill']]){
+        it(['--dev'].concat(extra).join(' ') + ' stops the previous server of this project that uses the port, and its watch command', { skip: !toolAvailable && 'no lsof/ss' }, async function(){
+            const [port] = await freePortPair();
+            const record = path.join(root, 'dx-server', '_server-' + port + '.tmp');
+            const read = function(file){ return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : ''; };
+            const pidFile = path.join(root, 'watch.pid');
+            fs.rmSync(pidFile, { force: true });
+            fs.mkdirSync(path.join(root, 'src'), { recursive: true });
+            fs.writeFileSync(path.join(root, 'wait.js'), 'require("fs").writeFileSync("watch.pid", String(process.pid)); setTimeout(function(){}, 60000);');
+
+            // With "--shell" the command is a grandchild of the server: it survives if only the server is stopped on Windows.
+            const first = await startServer(root, ['--dev', '--watch', path.join(root, 'src'), '--watch-command', 'node wait.js', '--shell', '--watch-command-timeout', '100'], { kill: true, port: port });
+            let second, command;
+            try {
+                assert.ok(await waitFor(function(){ return read(record) === String(first.child.pid) && read(pidFile); }, 5000), 'no record of the server, or no watch command');
+                command = Number(read(pidFile));
+                second = await startServer(root, ['--dev'].concat(extra), { kill: true, port: port });
+                assert.match(second.output(), /Ending process on port/);
+                assert.ok(await waitFor(function(){ return first.child.exitCode !== null || first.child.signalCode !== null; }, 5000), 'the previous server is still running');
+                assert.ok(await waitFor(function(){ return !alive(command); }, 5000), 'the watch command of the previous server is still running');
+                assert.ok(await waitFor(function(){ return read(record) === String(second.child.pid); }, 5000), 'the record is not the one of the new server');
+            }
+            finally {
+                await stopServer(second);
+                await stopServer(first);
+                if(command && alive(command)){ process.kill(command); }
+            }
+        });
+    }
+
+    it('--kill stops only the process that listens, not its child processes', { skip: !toolAvailable && 'no lsof/ss' }, async function(){
+        const [port] = await freePortPair();
+        const pidFile = path.join(root, 'child.pid');
+        const script = path.join(root, 'owner.js');
+        fs.writeFileSync(script, [
+            'const { spawn } = require("child_process");',
+            'const child = spawn(process.execPath, ["-e", "setTimeout(function(){}, 60000)"], { stdio: "ignore", detached: true });',
+            'require("fs").writeFileSync(' + JSON.stringify(pidFile) + ', String(child.pid));',
+            'require("net").createServer().listen(' + port + ', "127.0.0.1", function(){ console.log("ready"); });'
+        ].join('\n'));
+        const owner = spawn(process.execPath, [script], { stdio: ['ignore', 'pipe', 'ignore'] });
+        await new Promise(function(resolve){ owner.stdout.once('data', resolve); });
+        const child = Number(fs.readFileSync(pidFile, 'utf8'));
+        let server;
+        try {
+            server = await startServer(root, ['--dev', '--kill'], { kill: true, port: port });
+            assert.ok(await waitFor(function(){ return !alive(owner.pid); }, 5000), 'the process of the port was not stopped');
+            assert.equal(alive(child), true, 'a child of the process of the port was stopped');
+        }
+        finally {
+            await stopServer(server);
+            if(alive(child)){ process.kill(child); }
+            owner.kill();
+        }
+    });
+
     for(const wildcard of ['0.0.0.0', '::']){
         it('a server on this machine never shares the port with a listener on "' + wildcard + '" ("localhost" reaches it)', { skip: !toolAvailable && 'no lsof/ss' }, async function(t){
             const [port] = await freePortPair();
@@ -100,8 +176,8 @@ describe('freeing the port (--dev, or --prod --kill)', function(){
                 await assert.rejects(startServer(root, ['--dev'], { port: port }), /exited \(1\)[\s\S]*PORT IN USE/);
                 assert.equal(other.exitCode, null, 'the process of the port was stopped with --no-kill');
 
-                // With port-killing ("--dev"), that process is stopped.
-                server = await startServer(root, ['--dev'], { kill: true, port: port });
+                // With "--kill", that process is stopped.
+                server = await startServer(root, ['--dev', '--kill'], { kill: true, port: port });
                 assert.ok(await waitFor(function(){ return other.exitCode !== null || other.signalCode !== null; }, 5000), 'the process of the port was not stopped');
             }
             finally {

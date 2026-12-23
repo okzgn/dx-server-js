@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<!-- Generated from README.md: edit that file and run "npm run docs". -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Files and folders · DX Server</title>
+<meta name="description" content="DX Server keeps its state in the dx-server folder of your project. Add it to .gitignore. You can delete it when the server is stopped, but then you have to trust a new ca.crt.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DX Server">
+<meta property="og:title" content="Files and folders · DX Server">
+<meta property="og:description" content="DX Server keeps its state in the dx-server folder of your project. Add it to .gitignore. You can delete it when the server is stopped, but then you have to trust a new ca.crt.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ebebeb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../site.css">
+<script src="../../site.js"></script>
+</head>
+<body class="docs">
+<a class="skip" href="#content">Skip to the content</a>
+<header class="top" data-root="../../">
+<a class="brand" href="../../"><svg viewBox="0 0 28 24" width="28" height="24" aria-hidden="true"><path class="tone-1" d="M0 0h7v24H0z"/><path class="tone-2" d="M7 0h7v24H7z"/><path class="tone-3" d="M14 1.4A12 12 0 0 1 21 7v10a12 12 0 0 1-7 5.6z"/><path class="tone-4" d="M21 7a12 12 0 0 1 0 10z"/></svg>DX Server</a>
+<nav aria-label="Main">
+<a href="../../docs/" aria-current="true">Docs</a>
+<a href="../../docs/command-line/">Command line</a>
+<a class="wide" href="https://github.com/okzgn/dx-server-js">GitHub</a>
+</nav>
+</header>
+<div class="bar"><button type="button" popovertarget="pages">Menu</button><span>Reference</span></div>
+<div class="columns">
+<nav id="pages" class="pages" aria-label="Documentation" popover>
+<button type="button" class="close" popovertarget="pages" popovertargetaction="hide">Close</button>
+<p>Getting started</p>
+<ul>
+<li><a href="../">Quick start</a></li>
+<li><a href="../choose-a-setup/">Choose a setup</a></li>
+<li><a href="../development-and-production/">Development and production</a></li>
+</ul>
+<p>Guides</p>
+<ul>
+<li><a href="../live-reload/">Live reload</a></li>
+<li><a href="../build-ingestion/">Build ingestion</a></li>
+<li><a href="../watch-commands/">Watch commands</a></li>
+<li><a href="../routing-and-fallback/">Routing and fallback</a></li>
+<li><a href="../custom-middleware/">Custom middleware</a></li>
+<li><a href="../https/">HTTPS</a></li>
+<li><a href="../translation-files/">Translation files</a></li>
+<li><a href="../frontend-patches/">Frontend patches</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../command-line/">Command line</a></li>
+<li><a href="../network-access/">Network access</a></li>
+<li><a href="../ports-and-processes/">Ports and processes</a></li>
+<li><a href="../security-headers/">Security headers</a></li>
+<li><a href="#content" aria-current="page">Files and folders</a></li>
+<li><a href="../troubleshooting/">Troubleshooting</a></li>
+</ul>
+<p>Project</p>
+<ul>
+<li><a href="../contributing/">Contributing</a></li>
+</ul>
+<p class="version">Version 3.1.0</p>
+</nav>
+<main id="content" tabindex="-1">
+<article>
+<h1>Files and folders</h1>
+<p>DX Server keeps its state in the <code>dx-server</code> folder of your project. Add it to <code>.gitignore</code>. You can delete it when the server is stopped, but then you have to trust a new <code>ca.crt</code>.</p>
+<table role="table">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">File</th><th scope="col" role="columnheader">Content</th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row"><th scope="row" role="rowheader"><code>_buildStatus.tmp</code></th><td role="cell" data-label="Content">State of the build and its error: <code class="phrase">{&quot;state&quot;:&quot;error&quot;,&quot;error&quot;:&quot;...&quot;}</code>. It is replaced in one step, so it is never read half-written.</td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>_built.tmp</code></th><td role="cell" data-label="Content">State of the build as text (<code>compilation</code>, <code>built</code>, <code>error</code>), for other programs and previous versions.</td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>_error.tmp</code></th><td role="cell" data-label="Content">Line of the last build error, for other programs and previous versions.</td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>_built.tmp.stdout</code></th><td role="cell" data-label="Content">Last output of the piped build, without colors. It is the only one of the build files kept when the server stops.</td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>_browserOpen.tmp</code></th><td role="cell" data-label="Content">A tab is open: the next start does not open another one.</td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>_server-&lt;port&gt;.tmp</code></th><td role="cell" data-label="Content">Process id of the <a class="option" href="../command-line/#dev"><code>--dev</code></a> server of that port.</td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>self-signed-certificates/</code></th><td role="cell" data-label="Content">Generated certificate (<code>cert.crt</code>, <code>cert.key</code>) and its authority (<code>ca.crt</code>, <code>ca.key</code>).</td></tr>
+</tbody>
+</table>
+<p><a class="option" href="../command-line/#prod"><code>--prod</code></a> writes the build files only with <a class="option" href="../command-line/#built"><code>--built</code></a>, and the certificates only with <a class="option" href="../command-line/#ssl"><code>--ssl</code></a> without <a class="option" href="../command-line/#cert"><code>--cert</code></a> and <a class="option" href="../command-line/#key"><code>--key</code></a>.</p>
+<p>This folder, your middleware and the files of <a class="option" href="../command-line/#cert"><code>--cert</code></a> and <a class="option" href="../command-line/#key"><code>--key</code></a> are never served, even with <a class="option" href="../command-line/#public"><code class="phrase"><span>--public</span> <span>.</span></code></a> or through a symbolic link.</p>
+</article>
+<p class="edit">Is something wrong or missing? <a href="https://github.com/okzgn/dx-server-js/edit/main/README.md">Edit this page</a></p>
+<nav class="steps" aria-label="Previous and next page">
+<a class="previous" href="../security-headers/"><span>Previous</span>Security headers</a>
+<a class="next" href="../troubleshooting/"><span>Next</span>Troubleshooting</a>
+</nav>
+</main>
+<div class="sections">
+
+</div>
+</div>
+<footer class="bottom">
+<div class="wedge" aria-hidden="true"></div>
+<p>MIT License. Copyright © 2026 <a href="https://okzgn.com">OKZGN</a></p>
+<nav aria-label="Project">
+<a href="../../docs/">Docs</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/CHANGELOG.md">Changelog</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/SECURITY.md">Security</a>
+<a href="https://www.npmjs.com/package/dx-server-js">npm</a>
+<a href="https://github.com/okzgn/dx-server-js/issues">Issues</a>
+</nav>
+</footer>
+</body>
+</html>

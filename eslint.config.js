@@ -12,13 +12,14 @@ const rules = {
 };
 
 const browserCode = ['lib/client/**/*.js'];
+const siteCode = ['www/*.js'];
 
 module.exports = [
     js.configs.recommended,
     {
         // Node.js code: the server, the command line and the tests.
         files: ['**/*.js'],
-        ignores: browserCode,
+        ignores: browserCode.concat(siteCode),
         languageOptions: {
             ecmaVersion: 2023,
             sourceType: 'commonjs',
@@ -35,6 +36,16 @@ module.exports = [
             ecmaVersion: 5,
             sourceType: 'script',
             globals: Object.assign({}, globals.browser, { Promise: 'readonly' })
+        },
+        rules: rules
+    },
+    {
+        // The documentation site: current browsers.
+        files: siteCode,
+        languageOptions: {
+            ecmaVersion: 2023,
+            sourceType: 'script',
+            globals: globals.browser
         },
         rules: rules
     },

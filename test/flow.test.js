@@ -468,6 +468,109 @@ describe('custom middleware', function(){
         }
     });
 
+    // A project of its own: "type": "module" changes how Node.js reads its ".js" files.
+    const moduleProject = function(name, source){
+        const project = makeProject();
+        fs.writeFileSync(path.join(project, 'package.json'), '{"type":"module"}');
+        fs.writeFileSync(path.join(project, name), source);
+        return project;
+    };
+    const esm = function(body){ return 'export default function(req, res, next){ if(req.path === "/who"){ return res.end("' + body + '"); } next(); }'; };
+    const cjs = 'module.exports = function(req, res, next){ if(req.path === "/who"){ return res.end("cjs"); } next(); };';
+
+    it('loads "export default" in a "type": "module" project, and reloads it in --dev when it changes', async function(){
+        const project = moduleProject('dx-server.middleware.js', esm('first'));
+        try {
+            for(const mode of ['--prod', '--dev']){
+                const server = await startServer(project, [mode]);
+                try {
+                    assert.equal((await request(server.port, { path: '/who' })).body, 'first', mode);
+                    if(mode === '--dev'){
+                        fs.writeFileSync(path.join(project, 'dx-server.middleware.js'), esm('second version'));
+                        assert.equal((await request(server.port, { path: '/who' })).body, 'second version');
+                    }
+                }
+                finally {
+                    await stopServer(server);
+                }
+            }
+        }
+        finally {
+            removeDir(project);
+        }
+    });
+
+    for(const [name, source, expected] of [['dx-server.middleware.cjs', cjs, 'cjs'], ['dx-server.middleware.mjs', esm('mjs'), 'mjs']]){
+        it('loads "' + name + '" and never serves it', async function(){
+            const project = moduleProject(name, source);
+            const server = await startServer(project, ['--prod', '--public', project]);
+            try {
+                assert.equal((await request(server.port, { path: '/who' })).body, expected);
+                const res = await request(server.port, { path: '/' + name });
+                assert.equal(res.status, 404);
+                assert.doesNotMatch(res.body, /req\.path/);
+            }
+            finally {
+                await stopServer(server);
+                removeDir(project);
+            }
+        });
+    }
+
+    it('tells how to fix a "module.exports" file in a "type": "module" project', async function(){
+        const project = moduleProject('dx-server.middleware.js', cjs);
+        const server = await startServer(project, ['--dev']);
+        try {
+            assert.match(server.output(), /module is not defined in ES module scope/);
+            assert.match(server.output(), /use "export default function[\s\S]*dx-server\.middleware\.cjs/);
+        }
+        finally {
+            await stopServer(server);
+            removeDir(project);
+        }
+    });
+
+    it('--dev applies the middleware to the requests that arrive while it is loading', async function(){
+        const project = moduleProject('dx-server.middleware.js', esm('first'));
+        const server = await startServer(project, ['--dev']);
+        try {
+            fs.writeFileSync(path.join(project, 'dx-server.middleware.js'), 'await new Promise((done) => setTimeout(done, 300));\n' + esm('slow to load'));
+            const bodies = await Promise.all([1, 2, 3, 4].map(async function(){ return (await request(server.port, { path: '/who' })).body; }));
+            assert.deepEqual(bodies, Array(4).fill('slow to load'));
+        }
+        finally {
+            await stopServer(server);
+            removeDir(project);
+        }
+    });
+
+    it('receives the "OPTIONS" requests: it can answer them, and the preflights it does not answer get 204', async function(){
+        const project = makeProject();
+        fs.writeFileSync(path.join(project, 'dx-server.middleware.js'), 'module.exports = function(req, res, next){ if(req.method === "OPTIONS" && req.path === "/own"){ res.statusCode = 200; return res.end("mine"); } next(); };');
+        const preflight = { Origin: 'http://localhost:3000', 'Access-Control-Request-Method': 'DELETE' };
+        try {
+            for(const mode of ['--prod', '--dev']){
+                const server = await startServer(project, [mode]);
+                try {
+                    const own = await request(server.port, { method: 'OPTIONS', path: '/own', headers: preflight });
+                    assert.equal(own.body, 'mine', mode);
+                    assert.equal(own.headers['access-control-allow-origin'], 'http://localhost:3000', mode);
+                    for(const route of ['/api/items', '/', '/big.txt']){
+                        const res = await request(server.port, { method: 'OPTIONS', path: route, headers: preflight });
+                        assert.equal(res.status, 204, mode + ' ' + route);
+                        assert.match(res.headers['access-control-allow-methods'], /DELETE/);
+                    }
+                }
+                finally {
+                    await stopServer(server);
+                }
+            }
+        }
+        finally {
+            removeDir(project);
+        }
+    });
+
     it('routes starting with "/dx-" that are not internal endpoints reach the middleware', async function(){
         middleware('module.exports = function(req, res, next){ if(req.path === "/dx-panel" || req.path === "/DX-client.js"){ return res.end("panel"); } next(); };');
         const server = await startServer(root, ['--dev']);

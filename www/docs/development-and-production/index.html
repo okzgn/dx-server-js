@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<!-- Generated from README.md: edit that file and run "npm run docs". -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Development and production · DX Server</title>
+<meta name="description" content="--dev is the default. --prod is another set of defaults, made for deployments. They cannot be combined.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DX Server">
+<meta property="og:title" content="Development and production · DX Server">
+<meta property="og:description" content="--dev is the default. --prod is another set of defaults, made for deployments. They cannot be combined.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ebebeb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../site.css">
+<script src="../../site.js"></script>
+</head>
+<body class="docs">
+<a class="skip" href="#content">Skip to the content</a>
+<header class="top" data-root="../../">
+<a class="brand" href="../../"><svg viewBox="0 0 28 24" width="28" height="24" aria-hidden="true"><path class="tone-1" d="M0 0h7v24H0z"/><path class="tone-2" d="M7 0h7v24H7z"/><path class="tone-3" d="M14 1.4A12 12 0 0 1 21 7v10a12 12 0 0 1-7 5.6z"/><path class="tone-4" d="M21 7a12 12 0 0 1 0 10z"/></svg>DX Server</a>
+<nav aria-label="Main">
+<a href="../../docs/" aria-current="true">Docs</a>
+<a href="../../docs/command-line/">Command line</a>
+<a class="wide" href="https://github.com/okzgn/dx-server-js">GitHub</a>
+</nav>
+</header>
+<div class="bar"><button type="button" popovertarget="pages">Menu</button><span>Getting started</span></div>
+<div class="columns">
+<nav id="pages" class="pages" aria-label="Documentation" popover>
+<button type="button" class="close" popovertarget="pages" popovertargetaction="hide">Close</button>
+<p>Getting started</p>
+<ul>
+<li><a href="../">Quick start</a></li>
+<li><a href="../choose-a-setup/">Choose a setup</a></li>
+<li><a href="#content" aria-current="page">Development and production</a><ul class="here">
+<li><a href="#run-it-in-production">Run it in production</a></li>
+</ul></li>
+</ul>
+<p>Guides</p>
+<ul>
+<li><a href="../live-reload/">Live reload</a></li>
+<li><a href="../build-ingestion/">Build ingestion</a></li>
+<li><a href="../watch-commands/">Watch commands</a></li>
+<li><a href="../routing-and-fallback/">Routing and fallback</a></li>
+<li><a href="../custom-middleware/">Custom middleware</a></li>
+<li><a href="../https/">HTTPS</a></li>
+<li><a href="../translation-files/">Translation files</a></li>
+<li><a href="../frontend-patches/">Frontend patches</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../command-line/">Command line</a></li>
+<li><a href="../network-access/">Network access</a></li>
+<li><a href="../ports-and-processes/">Ports and processes</a></li>
+<li><a href="../security-headers/">Security headers</a></li>
+<li><a href="../files-and-folders/">Files and folders</a></li>
+<li><a href="../troubleshooting/">Troubleshooting</a></li>
+</ul>
+<p>Project</p>
+<ul>
+<li><a href="../contributing/">Contributing</a></li>
+</ul>
+<p class="version">Version 3.1.0</p>
+</nav>
+<main id="content" tabindex="-1">
+<article>
+<h1>Development and production</h1>
+<p><a class="option" href="../command-line/#dev"><code>--dev</code></a> is the default. <a class="option" href="../command-line/#prod"><code>--prod</code></a> is another set of defaults, made for deployments. They cannot be combined.</p>
+<table role="table">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader"><span class="hidden">Topic</span></th><th scope="col" role="columnheader"><a class="option" href="../command-line/#dev"><code>--dev</code></a></th><th scope="col" role="columnheader"><a class="option" href="../command-line/#prod"><code>--prod</code></a></th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row"><th scope="row" role="rowheader">Listens on</th><td role="cell" data-label="--dev"><code>127.0.0.1</code>: only your machine</td><td role="cell" data-label="--prod"><code>::</code>: every network interface</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Default port</th><td role="cell" data-label="--dev"><code>8080</code>, or <code>8443</code> with <a class="option" href="../command-line/#ssl"><code>--ssl</code></a></td><td role="cell" data-label="--prod"><code>80</code>, or <code>443</code> with <a class="option" href="../command-line/#ssl"><code>--ssl</code></a></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Live reload and watcher</th><td role="cell" data-label="--dev">Yes</td><td role="cell" data-label="--prod">No</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Static files</th><td role="cell" data-label="--dev">Not cached</td><td role="cell" data-label="--prod">Cached for a day, compressed with gzip</td></tr>
+<tr role="row"><th scope="row" role="rowheader">HTML files</th><td role="cell" data-label="--dev">Not cached</td><td role="cell" data-label="--prod">Revalidated in each request (<code>no-cache</code> and <code>ETag</code>)</td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code class="phrase"><span>POST</span> <span>/dx-lang</span></code></th><td role="cell" data-label="--dev">Yes, only from your machine</td><td role="cell" data-label="--prod">No</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Accepted <code>Host</code></th><td role="cell" data-label="--dev">Local names and <a class="option" href="../command-line/#allow-host"><code>--allow-host</code></a></td><td role="cell" data-label="--prod">Any</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Sites that can read the responses</th><td role="cell" data-label="--dev">Local ones</td><td role="cell" data-label="--prod">Any, without credentials</td></tr>
+<tr role="row"><th scope="row" role="rowheader">When the port is busy</th><td role="cell" data-label="--dev">Stops the previous server of the same project</td><td role="cell" data-label="--prod">Exits with code <code>1</code></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Opens the browser</th><td role="cell" data-label="--dev">Yes</td><td role="cell" data-label="--prod">Only when it is started from a terminal</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Middleware that cannot be loaded</th><td role="cell" data-label="--dev">Reported; requests continue without it</td><td role="cell" data-label="--prod">The server does not start</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Middleware that fails in a request</th><td role="cell" data-label="--dev">Reported; the request continues</td><td role="cell" data-label="--prod">The request gets a <code>500</code></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Missing <code>index.html</code></th><td role="cell" data-label="--dev">Page that waits for it and shows the build error</td><td role="cell" data-label="--prod"><a class="option" href="../command-line/#fallback"><code>--fallback</code></a> file, or an empty <code>404</code></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Writes to disk</th><td role="cell" data-label="--dev">State files in <code>dx-server/</code></td><td role="cell" data-label="--prod">Nothing, except with <a class="option" href="../command-line/#built"><code>--built</code></a> or a generated certificate</td></tr>
+</tbody>
+</table>
+<aside class="note warning"><strong>Warning</strong><p><a class="option" href="../command-line/#dev"><code>--dev</code></a> serves your sources and has an endpoint that writes to disk, without authentication. Never expose it to a public network: deploy with <a class="option" href="../command-line/#prod"><code>--prod</code></a>.</p></aside>
+<h2 id="run-it-in-production"><a class="self" href="#run-it-in-production">Run it in production</a></h2>
+<p><a class="option" href="../command-line/#prod"><code>--prod</code></a> uses ports <code>80</code> and <code>443</code>, which usually need privileges on Linux. Behind a reverse proxy, choose a higher one and listen only on your machine:</p>
+<pre class="terminal" tabindex="0"><code><span>npx</span> <span>dx-server-js</span> <span>--prod</span> <span>--port</span> <span>8080</span> <span>--network</span> <span>127.0.0.1</span></code></pre>
+<p>It works on read-only file systems. If the system has no IPv6 and the start fails with <code class="phrase"><span>Server</span> <span>ADDRESS</span> <span>NOT</span> <span>AVAILABLE</span></code>, use <a class="option" href="../command-line/#network"><code class="phrase"><span>--network</span> <span>0.0.0.0</span></code></a>.</p>
+<p>On <code>SIGTERM</code> or <code>SIGINT</code> (Ctrl+C) the server stops accepting connections, lets the requests in progress finish, and exits. It never takes more than five seconds, so it fits containers and process managers.</p>
+</article>
+<p class="edit">Is something wrong or missing? <a href="https://github.com/okzgn/dx-server-js/edit/main/README.md">Edit this page</a></p>
+<nav class="steps" aria-label="Previous and next page">
+<a class="previous" href="../choose-a-setup/"><span>Previous</span>Choose a setup</a>
+<a class="next" href="../live-reload/"><span>Next</span>Live reload</a>
+</nav>
+</main>
+<div class="sections">
+<nav aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#run-it-in-production">Run it in production</a></li>
+</ul>
+</nav>
+</div>
+</div>
+<footer class="bottom">
+<div class="wedge" aria-hidden="true"></div>
+<p>MIT License. Copyright © 2026 <a href="https://okzgn.com">OKZGN</a></p>
+<nav aria-label="Project">
+<a href="../../docs/">Docs</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/CHANGELOG.md">Changelog</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/SECURITY.md">Security</a>
+<a href="https://www.npmjs.com/package/dx-server-js">npm</a>
+<a href="https://github.com/okzgn/dx-server-js/issues">Issues</a>
+</nav>
+</footer>
+</body>
+</html>

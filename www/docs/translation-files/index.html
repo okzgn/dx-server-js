@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<!-- Generated from README.md: edit that file and run "npm run docs". -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Translation files · DX Server</title>
+<meta name="description" content="In --dev, your page can save its own translation files. It is useful to edit texts in place, or to build a small translation panel.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DX Server">
+<meta property="og:title" content="Translation files · DX Server">
+<meta property="og:description" content="In --dev, your page can save its own translation files. It is useful to edit texts in place, or to build a small translation panel.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ebebeb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../site.css">
+<script src="../../site.js"></script>
+</head>
+<body class="docs">
+<a class="skip" href="#content">Skip to the content</a>
+<header class="top" data-root="../../">
+<a class="brand" href="../../"><svg viewBox="0 0 28 24" width="28" height="24" aria-hidden="true"><path class="tone-1" d="M0 0h7v24H0z"/><path class="tone-2" d="M7 0h7v24H7z"/><path class="tone-3" d="M14 1.4A12 12 0 0 1 21 7v10a12 12 0 0 1-7 5.6z"/><path class="tone-4" d="M21 7a12 12 0 0 1 0 10z"/></svg>DX Server</a>
+<nav aria-label="Main">
+<a href="../../docs/" aria-current="true">Docs</a>
+<a href="../../docs/command-line/">Command line</a>
+<a class="wide" href="https://github.com/okzgn/dx-server-js">GitHub</a>
+</nav>
+</header>
+<div class="bar"><button type="button" popovertarget="pages">Menu</button><span>Guides</span></div>
+<div class="columns">
+<nav id="pages" class="pages" aria-label="Documentation" popover>
+<button type="button" class="close" popovertarget="pages" popovertargetaction="hide">Close</button>
+<p>Getting started</p>
+<ul>
+<li><a href="../">Quick start</a></li>
+<li><a href="../choose-a-setup/">Choose a setup</a></li>
+<li><a href="../development-and-production/">Development and production</a></li>
+</ul>
+<p>Guides</p>
+<ul>
+<li><a href="../live-reload/">Live reload</a></li>
+<li><a href="../build-ingestion/">Build ingestion</a></li>
+<li><a href="../watch-commands/">Watch commands</a></li>
+<li><a href="../routing-and-fallback/">Routing and fallback</a></li>
+<li><a href="../custom-middleware/">Custom middleware</a></li>
+<li><a href="../https/">HTTPS</a></li>
+<li><a href="#content" aria-current="page">Translation files</a><ul class="here">
+<li><a href="#rules">Rules</a></li>
+<li><a href="#status-codes">Status codes</a></li>
+<li><a href="#who-can-save">Who can save</a></li>
+</ul></li>
+<li><a href="../frontend-patches/">Frontend patches</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../command-line/">Command line</a></li>
+<li><a href="../network-access/">Network access</a></li>
+<li><a href="../ports-and-processes/">Ports and processes</a></li>
+<li><a href="../security-headers/">Security headers</a></li>
+<li><a href="../files-and-folders/">Files and folders</a></li>
+<li><a href="../troubleshooting/">Troubleshooting</a></li>
+</ul>
+<p>Project</p>
+<ul>
+<li><a href="../contributing/">Contributing</a></li>
+</ul>
+<p class="version">Version 3.1.0</p>
+</nav>
+<main id="content" tabindex="-1">
+<article>
+<h1>Translation files</h1>
+<p>In <a class="option" href="../command-line/#dev"><code>--dev</code></a>, your page can save its own translation files. It is useful to edit texts in place, or to build a small translation panel.</p>
+<pre class="file" tabindex="0"><code>fetch(<span>'/dx-lang'</span>, {
+    method: <span>'POST'</span>,
+    headers: { <span>'Content-Type'</span>: <span>'application/json'</span> },
+    body: JSON.stringify({
+        dir: <span>'en'</span>,
+        code: <span>'navbar'</span>,
+        keys: { welcome: <span>'Welcome to my app!'</span> }
+    })
+});</code></pre>
+<p>It saves <code>lang/en/navbar.json</code>. The folders are created when they do not exist, and <a class="option" href="../command-line/#lang"><code>--lang</code></a> changes the main one.</p>
+<h2 id="rules"><a class="self" href="#rules">Rules</a></h2>
+<ul>
+<li>Send all the keys of the file: you can edit and add keys, but <strong>a request that lacks an existing key is rejected</strong>, at any depth. Nobody deletes a translation by accident.</li>
+<li><code>dir</code> and <code>code</code> are single names, valid in every system: without <code>/</code>, <code>\</code> or any of <code>&lt;&gt;:&quot;|?*</code>, without a dot or a space at the end, and other than the reserved names of Windows (<code>con</code>, <code>nul</code>...).</li>
+<li>The body is limited to 1 MB.</li>
+<li>The format of an existing file is kept: its indentation, line endings and last line. New files use two spaces.</li>
+<li>The file is replaced in one step, and several servers can save the same file: they wait for each other with a lock file in the <code>lang</code> folder. Text editors do not take part in it.</li>
+</ul>
+<h2 id="status-codes"><a class="self" href="#status-codes">Status codes</a></h2>
+<table role="table">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Status</th><th scope="col" role="columnheader">Meaning</th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row"><th scope="row" role="rowheader"><code>200</code></th><td role="cell" data-label="Meaning">Saved</td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>400</code></th><td role="cell" data-label="Meaning">Invalid body, or existing keys are missing</td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>403</code></th><td role="cell" data-label="Meaning">The request is not allowed (see below)</td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>409</code></th><td role="cell" data-label="Meaning">The existing file is not a JSON object</td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>503</code></th><td role="cell" data-label="Meaning">Another server is saving the same file: try again</td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>500</code></th><td role="cell" data-label="Meaning">The file could not be written</td></tr>
+</tbody>
+</table>
+<h2 id="who-can-save"><a class="self" href="#who-can-save">Who can save</a></h2>
+<p>By default, only pages of this server opened on your machine. The request must have the same origin as the server, and be addressed to <code>localhost</code>, an IP address, the name of your machine or an <a class="option" href="../command-line/#allow-host"><code>--allow-host</code></a> name.</p>
+<ul>
+<li><strong>Other devices of your network</strong> can save when you use <a class="option" href="../command-line/#network"><code>--network</code></a> with a network address, for example <a class="option" href="../command-line/#network"><code class="phrase"><span>--network</span> <span>0.0.0.0</span></code></a>. You also need it when the server runs in Docker, WSL or a virtual machine.</li>
+<li><strong><a class="option" href="../command-line/#lang-allow-from"><code class="phrase"><span>--lang-allow-from</span> <span>192.168.1.0/24</span></code></a></strong> limits it to those addresses. It looks at the machine that connects, never at an address written in a header.</li>
+<li><strong>Proxies:</strong> without network access, requests with forwarding headers (<code>Forwarded</code>, <code>X-Forwarded-*</code>, <code>Via</code>...) are rejected. <a class="option" href="../command-line/#lang-reject-proxy"><code>--lang-reject-proxy</code></a> rejects them also with network access. A proxy that does not send those headers looks like your own machine.</li>
+<li><strong><a class="option" href="../command-line/#no-lang"><code>--no-lang</code></a></strong> disables the endpoint.</li>
+</ul>
+</article>
+<p class="edit">Is something wrong or missing? <a href="https://github.com/okzgn/dx-server-js/edit/main/README.md">Edit this page</a></p>
+<nav class="steps" aria-label="Previous and next page">
+<a class="previous" href="../https/"><span>Previous</span>HTTPS</a>
+<a class="next" href="../frontend-patches/"><span>Next</span>Frontend patches</a>
+</nav>
+</main>
+<div class="sections">
+<nav aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#rules">Rules</a></li>
+<li><a href="#status-codes">Status codes</a></li>
+<li><a href="#who-can-save">Who can save</a></li>
+</ul>
+</nav>
+</div>
+</div>
+<footer class="bottom">
+<div class="wedge" aria-hidden="true"></div>
+<p>MIT License. Copyright © 2026 <a href="https://okzgn.com">OKZGN</a></p>
+<nav aria-label="Project">
+<a href="../../docs/">Docs</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/CHANGELOG.md">Changelog</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/SECURITY.md">Security</a>
+<a href="https://www.npmjs.com/package/dx-server-js">npm</a>
+<a href="https://github.com/okzgn/dx-server-js/issues">Issues</a>
+</nav>
+</footer>
+</body>
+</html>

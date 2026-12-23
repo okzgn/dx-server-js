@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<!-- Generated from README.md: edit that file and run "npm run docs". -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Network access · DX Server</title>
+<meta name="description" content="--dev listens only on your machine. To open it from a phone or another computer.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DX Server">
+<meta property="og:title" content="Network access · DX Server">
+<meta property="og:description" content="--dev listens only on your machine. To open it from a phone or another computer.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ebebeb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../site.css">
+<script src="../../site.js"></script>
+</head>
+<body class="docs">
+<a class="skip" href="#content">Skip to the content</a>
+<header class="top" data-root="../../">
+<a class="brand" href="../../"><svg viewBox="0 0 28 24" width="28" height="24" aria-hidden="true"><path class="tone-1" d="M0 0h7v24H0z"/><path class="tone-2" d="M7 0h7v24H7z"/><path class="tone-3" d="M14 1.4A12 12 0 0 1 21 7v10a12 12 0 0 1-7 5.6z"/><path class="tone-4" d="M21 7a12 12 0 0 1 0 10z"/></svg>DX Server</a>
+<nav aria-label="Main">
+<a href="../../docs/" aria-current="true">Docs</a>
+<a href="../../docs/command-line/">Command line</a>
+<a class="wide" href="https://github.com/okzgn/dx-server-js">GitHub</a>
+</nav>
+</header>
+<div class="bar"><button type="button" popovertarget="pages">Menu</button><span>Reference</span></div>
+<div class="columns">
+<nav id="pages" class="pages" aria-label="Documentation" popover>
+<button type="button" class="close" popovertarget="pages" popovertargetaction="hide">Close</button>
+<p>Getting started</p>
+<ul>
+<li><a href="../">Quick start</a></li>
+<li><a href="../choose-a-setup/">Choose a setup</a></li>
+<li><a href="../development-and-production/">Development and production</a></li>
+</ul>
+<p>Guides</p>
+<ul>
+<li><a href="../live-reload/">Live reload</a></li>
+<li><a href="../build-ingestion/">Build ingestion</a></li>
+<li><a href="../watch-commands/">Watch commands</a></li>
+<li><a href="../routing-and-fallback/">Routing and fallback</a></li>
+<li><a href="../custom-middleware/">Custom middleware</a></li>
+<li><a href="../https/">HTTPS</a></li>
+<li><a href="../translation-files/">Translation files</a></li>
+<li><a href="../frontend-patches/">Frontend patches</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../command-line/">Command line</a></li>
+<li><a href="#content" aria-current="page">Network access</a><ul class="here">
+<li><a href="#docker-wsl-and-virtual-machines">Docker, WSL and virtual machines</a></li>
+<li><a href="#your-own-domain-names">Your own domain names</a></li>
+<li><a href="#other-origins-cors">Other origins (CORS)</a></li>
+</ul></li>
+<li><a href="../ports-and-processes/">Ports and processes</a></li>
+<li><a href="../security-headers/">Security headers</a></li>
+<li><a href="../files-and-folders/">Files and folders</a></li>
+<li><a href="../troubleshooting/">Troubleshooting</a></li>
+</ul>
+<p>Project</p>
+<ul>
+<li><a href="../contributing/">Contributing</a></li>
+</ul>
+<p class="version">Version 3.1.0</p>
+</nav>
+<main id="content" tabindex="-1">
+<article>
+<h1>Network access</h1>
+<p><a class="option" href="../command-line/#dev"><code>--dev</code></a> listens only on your machine. To open it from a phone or another computer:</p>
+<pre class="terminal" tabindex="0"><code><span>npx</span> <span>dx-server-js</span> <span>--network</span> <span>0.0.0.0</span></code></pre>
+<p>Then use the address of your machine, for example <code>http://192.168.1.20:8080</code>. DX Server prints a warning, because everyone in that network can read your sources.</p>
+<h2 id="docker-wsl-and-virtual-machines"><a class="self" href="#docker-wsl-and-virtual-machines">Docker, WSL and virtual machines</a></h2>
+<p>The browser is outside of the container, so the server must listen on the network of the container:</p>
+<pre class="terminal" tabindex="0"><code><span>npx</span> <span>dx-server-js</span> <span>--network</span> <span>0.0.0.0</span> <span>--no-open</span></code></pre>
+<p>If another container calls it by its service name, add it: <a class="option" href="../command-line/#allow-host"><code class="phrase"><span>--allow-host</span> <span>web</span></code></a>.</p>
+<h2 id="your-own-domain-names"><a class="self" href="#your-own-domain-names">Your own domain names</a></h2>
+<p><a class="option" href="../command-line/#dev"><code>--dev</code></a> only answers when the <code>Host</code> of the request is one of these. Any other gets a <code>403</code>:</p>
+<ul>
+<li><code>localhost</code> and <code>*.localhost</code></li>
+<li>An IP address</li>
+<li>The name of your machine</li>
+<li>The names of <a class="option" href="../command-line/#allow-host"><code>--allow-host</code></a></li>
+</ul>
+<p>It stops a website from reading your server through a domain that points to your machine (DNS rebinding). If you use a tunnel, a reverse proxy or a name of <code>/etc/hosts</code>, add it:</p>
+<pre class="terminal" tabindex="0"><code><span>npx</span> <span>dx-server-js</span> <span>--allow-host</span> <span>app.test</span> <span>--allow-host</span> <span>.example.com</span></code></pre>
+<h2 id="other-origins-cors"><a class="self" href="#other-origins-cors">Other origins (CORS)</a></h2>
+<p>Without <a class="option" href="../command-line/#cors"><code>--cors</code></a>, <a class="option" href="../command-line/#dev"><code>--dev</code></a> only lets local pages read its responses: <code>localhost</code>, <code>127.0.0.1</code> and <code>[::1]</code> in any port, and pages of the same host name as the server. If your frontend is somewhere else, name it:</p>
+<pre class="terminal" tabindex="0"><code><span>npx</span> <span>dx-server-js</span> <span>--cors</span> <span>&quot;http://localhost:3000,</span> <span>https://app.test&quot;</span></code></pre>
+<p>Those origins can send credentials (cookies, HTTP authentication). &quot;Any origin&quot;, with <code>&quot;*&quot;</code> or by default in <a class="option" href="../command-line/#prod"><code>--prod</code></a>, never can.</p>
+</article>
+<p class="edit">Is something wrong or missing? <a href="https://github.com/okzgn/dx-server-js/edit/main/README.md">Edit this page</a></p>
+<nav class="steps" aria-label="Previous and next page">
+<a class="previous" href="../command-line/"><span>Previous</span>Command line</a>
+<a class="next" href="../ports-and-processes/"><span>Next</span>Ports and processes</a>
+</nav>
+</main>
+<div class="sections">
+<nav aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#docker-wsl-and-virtual-machines">Docker, WSL and virtual machines</a></li>
+<li><a href="#your-own-domain-names">Your own domain names</a></li>
+<li><a href="#other-origins-cors">Other origins (CORS)</a></li>
+</ul>
+</nav>
+</div>
+</div>
+<footer class="bottom">
+<div class="wedge" aria-hidden="true"></div>
+<p>MIT License. Copyright © 2026 <a href="https://okzgn.com">OKZGN</a></p>
+<nav aria-label="Project">
+<a href="../../docs/">Docs</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/CHANGELOG.md">Changelog</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/SECURITY.md">Security</a>
+<a href="https://www.npmjs.com/package/dx-server-js">npm</a>
+<a href="https://github.com/okzgn/dx-server-js/issues">Issues</a>
+</nav>
+</footer>
+</body>
+</html>

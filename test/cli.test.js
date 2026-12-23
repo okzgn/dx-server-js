@@ -49,6 +49,30 @@ describe('invalid command line values', function(){
         });
     }
 
+    it('warns when the default public folder does not exist, and serves it once created', async function(){
+        const empty = makeProject();
+        fs.rmSync(path.join(empty, 'www'), { recursive: true });
+        const server = await startServer(empty, ['--dev']);
+        try {
+            assert.match(server.output(), /PUBLIC folder doesn't exist/);
+            fs.mkdirSync(path.join(empty, 'www'));
+            fs.writeFileSync(path.join(empty, 'www', 'index.html'), '<html><body>late</body></html>');
+            assert.match((await request(server.port, { path: '/' })).body, /late/);
+        }
+        finally {
+            await stopServer(server);
+            removeDir(empty);
+        }
+
+        const complete = await startServer(root, ['--dev']);
+        try {
+            assert.doesNotMatch(complete.output(), /PUBLIC folder/);
+        }
+        finally {
+            await stopServer(complete);
+        }
+    });
+
     it('--lang with a folder that does not exist warns and uses it', async function(){
         const server = await startServer(root, ['--dev', '--lang', 'new-lang']);
         try {

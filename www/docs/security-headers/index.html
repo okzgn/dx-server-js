@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<!-- Generated from README.md: edit that file and run "npm run docs". -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security headers · DX Server</title>
+<meta name="description" content="DX Server sends the headers of helmet in both modes. The one that you will notice is Content-Security-Policy (CSP), which decides what your page can load.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DX Server">
+<meta property="og:title" content="Security headers · DX Server">
+<meta property="og:description" content="DX Server sends the headers of helmet in both modes. The one that you will notice is Content-Security-Policy (CSP), which decides what your page can load.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ebebeb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../site.css">
+<script src="../../site.js"></script>
+</head>
+<body class="docs">
+<a class="skip" href="#content">Skip to the content</a>
+<header class="top" data-root="../../">
+<a class="brand" href="../../"><svg viewBox="0 0 28 24" width="28" height="24" aria-hidden="true"><path class="tone-1" d="M0 0h7v24H0z"/><path class="tone-2" d="M7 0h7v24H7z"/><path class="tone-3" d="M14 1.4A12 12 0 0 1 21 7v10a12 12 0 0 1-7 5.6z"/><path class="tone-4" d="M21 7a12 12 0 0 1 0 10z"/></svg>DX Server</a>
+<nav aria-label="Main">
+<a href="../../docs/" aria-current="true">Docs</a>
+<a href="../../docs/command-line/">Command line</a>
+<a class="wide" href="https://github.com/okzgn/dx-server-js">GitHub</a>
+</nav>
+</header>
+<div class="bar"><button type="button" popovertarget="pages">Menu</button><span>Reference</span></div>
+<div class="columns">
+<nav id="pages" class="pages" aria-label="Documentation" popover>
+<button type="button" class="close" popovertarget="pages" popovertargetaction="hide">Close</button>
+<p>Getting started</p>
+<ul>
+<li><a href="../">Quick start</a></li>
+<li><a href="../choose-a-setup/">Choose a setup</a></li>
+<li><a href="../development-and-production/">Development and production</a></li>
+</ul>
+<p>Guides</p>
+<ul>
+<li><a href="../live-reload/">Live reload</a></li>
+<li><a href="../build-ingestion/">Build ingestion</a></li>
+<li><a href="../watch-commands/">Watch commands</a></li>
+<li><a href="../routing-and-fallback/">Routing and fallback</a></li>
+<li><a href="../custom-middleware/">Custom middleware</a></li>
+<li><a href="../https/">HTTPS</a></li>
+<li><a href="../translation-files/">Translation files</a></li>
+<li><a href="../frontend-patches/">Frontend patches</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../command-line/">Command line</a></li>
+<li><a href="../network-access/">Network access</a></li>
+<li><a href="../ports-and-processes/">Ports and processes</a></li>
+<li><a href="#content" aria-current="page">Security headers</a><ul class="here">
+<li><a href="#when-something-is-blocked">When something is blocked</a></li>
+<li><a href="#the-complete-policy">The complete policy</a></li>
+<li><a href="#the-other-headers">The other headers</a></li>
+</ul></li>
+<li><a href="../files-and-folders/">Files and folders</a></li>
+<li><a href="../troubleshooting/">Troubleshooting</a></li>
+</ul>
+<p>Project</p>
+<ul>
+<li><a href="../contributing/">Contributing</a></li>
+</ul>
+<p class="version">Version 3.1.0</p>
+</nav>
+<main id="content" tabindex="-1">
+<article>
+<h1>Security headers</h1>
+<p>DX Server sends the headers of <a href="https://helmetjs.github.io/">helmet</a> in both modes. The one that you will notice is <code>Content-Security-Policy</code> (CSP), which decides what your page can load.</p>
+<table role="table">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Your page wants to</th><th scope="col" role="columnheader"><a class="option" href="../command-line/#dev"><code>--dev</code></a></th><th scope="col" role="columnheader"><a class="option" href="../command-line/#prod"><code>--prod</code></a></th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row"><th scope="row" role="rowheader">Run an inline <code>&lt;script&gt;</code></th><td role="cell" data-label="--dev">Allowed</td><td role="cell" data-label="--prod"><strong>Blocked</strong></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Run a script of a CDN</th><td role="cell" data-label="--dev"><strong>Blocked</strong></td><td role="cell" data-label="--prod"><strong>Blocked</strong></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Use <code>eval</code></th><td role="cell" data-label="--dev"><strong>Blocked</strong></td><td role="cell" data-label="--prod"><strong>Blocked</strong></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Use <code>onclick=&quot;...&quot;</code> in the HTML</th><td role="cell" data-label="--dev"><strong>Blocked</strong></td><td role="cell" data-label="--prod"><strong>Blocked</strong></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Use inline styles</th><td role="cell" data-label="--dev">Allowed</td><td role="cell" data-label="--prod">Allowed</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Load a stylesheet of a CDN (Google Fonts)</th><td role="cell" data-label="--dev"><strong>Blocked</strong></td><td role="cell" data-label="--prod">Allowed over HTTPS</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Load fonts of another site</th><td role="cell" data-label="--dev">Allowed over HTTPS</td><td role="cell" data-label="--prod">Allowed over HTTPS</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Show images of another site</th><td role="cell" data-label="--dev"><strong>Blocked</strong></td><td role="cell" data-label="--prod"><strong>Blocked</strong></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Show <code>data:</code> images</th><td role="cell" data-label="--dev">Allowed</td><td role="cell" data-label="--prod">Allowed</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Show <code>blob:</code> images</th><td role="cell" data-label="--dev">Allowed</td><td role="cell" data-label="--prod"><strong>Blocked</strong></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Call an API of another origin</th><td role="cell" data-label="--dev">Allowed</td><td role="cell" data-label="--prod"><strong>Blocked</strong></td></tr>
+</tbody>
+</table>
+<h2 id="when-something-is-blocked"><a class="self" href="#when-something-is-blocked">When something is blocked</a></h2>
+<p>The console of the browser says <code class="phrase"><span>violates</span> <span>the</span> <span>following</span> <span>Content</span> <span>Security</span> <span>Policy</span> <span>directive</span></code>. You can:</p>
+<ul>
+<li>Move inline scripts to files, and serve the libraries from your public folder.</li>
+<li><a href="../custom-middleware/#proxy-an-api">Proxy the API</a>, so it has the same origin.</li>
+<li>With Webpack, choose a <code>devtool</code> without <code>eval</code>, such as <code>source-map</code>.</li>
+<li>Use <a class="option" href="../command-line/#no-csp"><code>--no-csp</code></a>, which removes this header and keeps the others.</li>
+</ul>
+<p>For your own policy, use <a class="option" href="../command-line/#no-csp"><code>--no-csp</code></a> and set the header in your <a href="../custom-middleware/">middleware</a>:</p>
+<pre class="file" tabindex="0"><code><b>const</b> policy = <span>&quot;default-src 'self'; script-src 'self' https://cdn.example.com&quot;</span>;
+
+<b>module</b>.exports = <b>function</b>(req, res, next){
+    res.setHeader(<span>'Content-Security-Policy'</span>, policy);
+    next();
+};</code></pre>
+<h2 id="the-complete-policy"><a class="self" href="#the-complete-policy">The complete policy</a></h2>
+<table role="table">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Directive</th><th scope="col" role="columnheader"><a class="option" href="../command-line/#dev"><code>--dev</code></a></th><th scope="col" role="columnheader"><a class="option" href="../command-line/#prod"><code>--prod</code></a></th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row"><th scope="row" role="rowheader"><code>default-src</code></th><td role="cell" data-label="--dev"><code>'self'</code></td><td role="cell" data-label="--prod"><code>'self'</code></td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>script-src</code></th><td role="cell" data-label="--dev"><code class="phrase"><span>'self'</span> <span>'unsafe-inline'</span></code></td><td role="cell" data-label="--prod"><code>'self'</code></td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>script-src-attr</code></th><td role="cell" data-label="--dev"><code>'none'</code></td><td role="cell" data-label="--prod"><code>'none'</code></td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>style-src</code></th><td role="cell" data-label="--dev"><code class="phrase"><span>'self'</span> <span>'unsafe-inline'</span></code></td><td role="cell" data-label="--prod"><code class="phrase"><span>'self'</span> <span>https:</span> <span>'unsafe-inline'</span></code></td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>img-src</code></th><td role="cell" data-label="--dev"><code class="phrase"><span>'self'</span> <span>data:</span> <span>blob:</span></code></td><td role="cell" data-label="--prod"><code class="phrase"><span>'self'</span> <span>data:</span></code></td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>font-src</code></th><td role="cell" data-label="--dev"><code class="phrase"><span>'self'</span> <span>https:</span> <span>data:</span></code></td><td role="cell" data-label="--prod"><code class="phrase"><span>'self'</span> <span>https:</span> <span>data:</span></code></td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>connect-src</code></th><td role="cell" data-label="--dev"><code class="phrase"><span>'self'</span> <span>*</span></code></td><td role="cell" data-label="--prod"><code>'self'</code>, from <code>default-src</code></td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>object-src</code></th><td role="cell" data-label="--dev"><code>'none'</code></td><td role="cell" data-label="--prod"><code>'none'</code></td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>base-uri</code>, <code>form-action</code>, <code>frame-ancestors</code></th><td role="cell" data-label="--dev"><code>'self'</code></td><td role="cell" data-label="--prod"><code>'self'</code></td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>upgrade-insecure-requests</code></th><td role="cell" data-label="--dev">With <a class="option" href="../command-line/#ssl"><code>--ssl</code></a></td><td role="cell" data-label="--prod">With <a class="option" href="../command-line/#ssl"><code>--ssl</code></a></td></tr>
+</tbody>
+</table>
+<h2 id="the-other-headers"><a class="self" href="#the-other-headers">The other headers</a></h2>
+<p>They are sent in both modes, also with <a class="option" href="../command-line/#no-csp"><code>--no-csp</code></a>:</p>
+<ul>
+<li><code class="phrase"><span>Cross-Origin-Resource-Policy:</span> <span>same-origin</span></code>: other sites cannot embed your files with <code>&lt;img&gt;</code> or <code>&lt;script&gt;</code>.</li>
+<li><code class="phrase"><span>Cross-Origin-Opener-Policy:</span> <span>same-origin</span></code></li>
+<li><code class="phrase"><span>X-Frame-Options:</span> <span>SAMEORIGIN</span></code></li>
+<li><code class="phrase"><span>X-Content-Type-Options:</span> <span>nosniff</span></code></li>
+<li><code class="phrase"><span>Referrer-Policy:</span> <span>no-referrer</span></code></li>
+<li><code class="phrase"><span>Origin-Agent-Cluster:</span> <span>?1</span></code></li>
+</ul>
+<p><code>Strict-Transport-Security</code> is only sent with <a class="option" href="../command-line/#prod"><code class="phrase"><span>--prod</span> <span>--ssl</span></code></a> and your own certificate.</p>
+</article>
+<p class="edit">Is something wrong or missing? <a href="https://github.com/okzgn/dx-server-js/edit/main/README.md">Edit this page</a></p>
+<nav class="steps" aria-label="Previous and next page">
+<a class="previous" href="../ports-and-processes/"><span>Previous</span>Ports and processes</a>
+<a class="next" href="../files-and-folders/"><span>Next</span>Files and folders</a>
+</nav>
+</main>
+<div class="sections">
+<nav aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#when-something-is-blocked">When something is blocked</a></li>
+<li><a href="#the-complete-policy">The complete policy</a></li>
+<li><a href="#the-other-headers">The other headers</a></li>
+</ul>
+</nav>
+</div>
+</div>
+<footer class="bottom">
+<div class="wedge" aria-hidden="true"></div>
+<p>MIT License. Copyright © 2026 <a href="https://okzgn.com">OKZGN</a></p>
+<nav aria-label="Project">
+<a href="../../docs/">Docs</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/CHANGELOG.md">Changelog</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/SECURITY.md">Security</a>
+<a href="https://www.npmjs.com/package/dx-server-js">npm</a>
+<a href="https://github.com/okzgn/dx-server-js/issues">Issues</a>
+</nav>
+</footer>
+</body>
+</html>

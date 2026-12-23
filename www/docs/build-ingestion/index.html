@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<!-- Generated from README.md: edit that file and run "npm run docs". -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build ingestion · DX Server</title>
+<meta name="description" content="Pipe the output of your bundler into DX Server. It reads the output, detects if the build is running, finished or broken, and reloads the browser only when there is something new to see.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DX Server">
+<meta property="og:title" content="Build ingestion · DX Server">
+<meta property="og:description" content="Pipe the output of your bundler into DX Server. It reads the output, detects if the build is running, finished or broken, and reloads the browser only when there is something new to see.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ebebeb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../site.css">
+<script src="../../site.js"></script>
+</head>
+<body class="docs">
+<a class="skip" href="#content">Skip to the content</a>
+<header class="top" data-root="../../">
+<a class="brand" href="../../"><svg viewBox="0 0 28 24" width="28" height="24" aria-hidden="true"><path class="tone-1" d="M0 0h7v24H0z"/><path class="tone-2" d="M7 0h7v24H7z"/><path class="tone-3" d="M14 1.4A12 12 0 0 1 21 7v10a12 12 0 0 1-7 5.6z"/><path class="tone-4" d="M21 7a12 12 0 0 1 0 10z"/></svg>DX Server</a>
+<nav aria-label="Main">
+<a href="../../docs/" aria-current="true">Docs</a>
+<a href="../../docs/command-line/">Command line</a>
+<a class="wide" href="https://github.com/okzgn/dx-server-js">GitHub</a>
+</nav>
+</header>
+<div class="bar"><button type="button" popovertarget="pages">Menu</button><span>Guides</span></div>
+<div class="columns">
+<nav id="pages" class="pages" aria-label="Documentation" popover>
+<button type="button" class="close" popovertarget="pages" popovertargetaction="hide">Close</button>
+<p>Getting started</p>
+<ul>
+<li><a href="../">Quick start</a></li>
+<li><a href="../choose-a-setup/">Choose a setup</a></li>
+<li><a href="../development-and-production/">Development and production</a></li>
+</ul>
+<p>Guides</p>
+<ul>
+<li><a href="../live-reload/">Live reload</a></li>
+<li><a href="#content" aria-current="page">Build ingestion</a><ul class="here">
+<li><a href="#build-states">Build states</a></li>
+<li><a href="#choose-the-patterns">Choose the patterns</a></li>
+<li><a href="#only-the-ingestion">Only the ingestion</a></li>
+<li><a href="#details-of-the-analysis">Details of the analysis</a></li>
+</ul></li>
+<li><a href="../watch-commands/">Watch commands</a></li>
+<li><a href="../routing-and-fallback/">Routing and fallback</a></li>
+<li><a href="../custom-middleware/">Custom middleware</a></li>
+<li><a href="../https/">HTTPS</a></li>
+<li><a href="../translation-files/">Translation files</a></li>
+<li><a href="../frontend-patches/">Frontend patches</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../command-line/">Command line</a></li>
+<li><a href="../network-access/">Network access</a></li>
+<li><a href="../ports-and-processes/">Ports and processes</a></li>
+<li><a href="../security-headers/">Security headers</a></li>
+<li><a href="../files-and-folders/">Files and folders</a></li>
+<li><a href="../troubleshooting/">Troubleshooting</a></li>
+</ul>
+<p>Project</p>
+<ul>
+<li><a href="../contributing/">Contributing</a></li>
+</ul>
+<p class="version">Version 3.1.0</p>
+</nav>
+<main id="content" tabindex="-1">
+<article>
+<h1>Build ingestion</h1>
+<p>Pipe the output of your bundler into DX Server. It reads the output, detects if the build is running, finished or broken, and reloads the browser only when there is something new to see.</p>
+<pre class="terminal" tabindex="0"><code><span>npm</span> <span>run</span> <span>build:watch</span> <span>|</span> <span>npx</span> <span>dx-server-js</span> <span>--built</span></code></pre>
+<p>It works with any tool that prints its progress, such as Webpack, Vite, esbuild or <code>tsc</code>. The output is still printed in your terminal, with its colors.</p>
+<pre class="terminal" tabindex="0"><code><span>Compiling...</span>
+<span>DX</span> <span>Server</span> <span>Build</span> <span>result:</span> <span>compilation</span>
+<span>ERROR</span> <span>in</span> <span>./src/app.js:3:1</span>
+<span>DX</span> <span>Server</span> <span>Build</span> <span>result:</span> <span>error</span>
+<span>Error</span> <span>keyword</span> <span>detected:</span> <span>\bERROR\b</span></code></pre>
+<p>An error does not reload a page that works: you keep the last good version while you fix it. If the bundler has emptied the public folder, the browser shows the line of the error until <code>index.html</code> is back.</p>
+<aside class="note tip"><strong>Tip</strong><p>A pipe only carries the standard output. Some tools, such as esbuild, write their errors to the standard error: join both with <code class="phrase"><span>npm</span> <span>run</span> <span>build:watch</span> <span>2&gt;&amp;1</span> <span>|</span> <span>npx</span> <span>dx-server-js</span> <span>--built</span></code>.</p></aside>
+<h2 id="build-states"><a class="self" href="#build-states">Build states</a></h2>
+<table role="table">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">State</th><th scope="col" role="columnheader">When</th><th scope="col" role="columnheader">Browser</th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row"><th scope="row" role="rowheader"><code>compilation</code></th><td role="cell" data-label="When">At the start, and when a line announces a build (<code>Compiling...</code>, <code class="phrase"><span>building</span> <span>for</span> <span>production...</span></code>)</td><td role="cell" data-label="Browser">Waits</td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>built</code></th><td role="cell" data-label="When">A success pattern appears or, if there is none, there is new output without errors</td><td role="cell" data-label="Browser">Reloads if the files changed</td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>error</code></th><td role="cell" data-label="When">An error pattern appears</td><td role="cell" data-label="Browser">Keeps the page, or shows the error if there is no <code>index.html</code></td></tr>
+</tbody>
+</table>
+<ul>
+<li>The patterns of a piece of output are read in order: an error wins if it is on a later line than the success.</li>
+<li><strong>Without success patterns</strong>, the output that follows about 1.5 seconds of silence is a new build. Messages of a tool that only waits, such as <code class="phrase"><span>Watching</span> <span>for</span> <span>file</span> <span>changes.</span></code>, are not.</li>
+<li><strong>With success patterns</strong>, only a success or a new build ends an error. Use text that every successful build prints.</li>
+</ul>
+<h2 id="choose-the-patterns"><a class="self" href="#choose-the-patterns">Choose the patterns</a></h2>
+<p>By default an error is the word <code>ERROR</code> or the text <code class="phrase"><span>bundle</span> <span>generation</span> <span>failed</span></code>. The word is not searched inside file names, and <code class="phrase"><span>Found</span> <span>0</span> <span>errors.</span></code> is not an error.</p>
+<pre class="terminal" tabindex="0"><code><span>npm</span> <span>run</span> <span>build:watch</span> <span>|</span> <span>npx</span> <span>dx-server-js</span> <span>--built</span> <span>--built-confirm-keywords</span> <span>&quot;compiled</span> <span>successfully&quot;</span> <span>--built-error-keywords</span> <span>&quot;SyntaxError,</span> <span>Failed</span> <span>to</span> <span>compile&quot;</span></code></pre>
+<p>Each list replaces its default one. See <a href="../command-line/#patterns">how patterns are written</a>.</p>
+<p>To share the rules with your team, save them in a file:</p>
+<pre class="file" tabindex="0"><code>{
+  <span>&quot;error&quot;</span>: [
+    <span>&quot;/\\bERROR\\b/i&quot;</span>,
+    { <span>&quot;pattern&quot;</span>: <span>&quot;fatal: &quot;</span>, <span>&quot;literal&quot;</span>: true }
+  ],
+  <span>&quot;confirm&quot;</span>: [
+    <span>&quot;/compiled successfully/i&quot;</span>,
+    { <span>&quot;pattern&quot;</span>: <span>&quot;Found 0 errors&quot;</span>, <span>&quot;flags&quot;</span>: <span>&quot;i&quot;</span> }
+  ]
+}</code></pre>
+<pre class="terminal" tabindex="0"><code><span>npm</span> <span>run</span> <span>build:watch</span> <span>|</span> <span>npx</span> <span>dx-server-js</span> <span>--built</span> <span>--built-config</span> <span>./build-rules.json</span></code></pre>
+<ul>
+<li>Each entry is a pattern, or an object with <code>pattern</code> and, optionally, <code>flags</code> and <code>literal</code>. With <code class="phrase"><span>&quot;literal&quot;:</span> <span>true</span></code> the text is searched as it is.</li>
+<li><a class="option" href="../command-line/#built-config"><code>--built-config</code></a> can be repeated: the lists are joined in order.</li>
+<li>A list of a file replaces the default one, and a list of the command line replaces the ones of the files. An empty list disables that detection.</li>
+<li>A missing file, invalid JSON or an invalid rule stops the start with code <code>1</code>.</li>
+</ul>
+<h2 id="only-the-ingestion"><a class="self" href="#only-the-ingestion">Only the ingestion</a></h2>
+<p><a class="option" href="../command-line/#ingest"><code>--ingest</code></a> reads the build and runs a watch command, without an HTTP server:</p>
+<pre class="terminal" tabindex="0"><code><span>npm</span> <span>run</span> <span>build:watch</span> <span>|</span> <span>npx</span> <span>dx-server-js</span> <span>--built</span> <span>--ingest</span> <span>--watch</span> <span>./src</span> <span>--watch-command</span> <span>&quot;npm</span> <span>run</span> <span>lint&quot;</span> <span>--shell</span></code></pre>
+<p>Another <a class="option" href="../command-line/#dev"><code>--dev</code></a> server of the same project reads the state that this process publishes, so the bundler and the server can run in different terminals.</p>
+<h2 id="details-of-the-analysis"><a class="self" href="#details-of-the-analysis">Details of the analysis</a></h2>
+<ul>
+<li>Colors and other terminal sequences are removed before the analysis, also when they arrive split.</li>
+<li>A pattern can match across two pieces of output if it fits in the last 256 characters of the previous one plus the new one. A match that ends in a letter, a digit or an underscore at the end of a piece waits for more output, so <code class="phrase"><span>Found</span> <span>0</span> <span>error</span></code> followed by <code>s.</code> is not an error.</li>
+<li>The error detail is the line that contains it, cut around the match when it is very long.</li>
+<li>The last output is kept in <code>dx-server/_built.tmp.stdout</code>, up to <a class="option" href="../command-line/#ingest-limit"><code>--ingest-limit</code></a> bytes.</li>
+<li>When the piped process ends, a warning is printed.</li>
+<li>With <a class="option" href="../command-line/#prod"><code>--prod</code></a>, <a class="option" href="../command-line/#built"><code>--built</code></a> prints the output and records the state, without live reload nor error page.</li>
+</ul>
+</article>
+<p class="edit">Is something wrong or missing? <a href="https://github.com/okzgn/dx-server-js/edit/main/README.md">Edit this page</a></p>
+<nav class="steps" aria-label="Previous and next page">
+<a class="previous" href="../live-reload/"><span>Previous</span>Live reload</a>
+<a class="next" href="../watch-commands/"><span>Next</span>Watch commands</a>
+</nav>
+</main>
+<div class="sections">
+<nav aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#build-states">Build states</a></li>
+<li><a href="#choose-the-patterns">Choose the patterns</a></li>
+<li><a href="#only-the-ingestion">Only the ingestion</a></li>
+<li><a href="#details-of-the-analysis">Details of the analysis</a></li>
+</ul>
+</nav>
+</div>
+</div>
+<footer class="bottom">
+<div class="wedge" aria-hidden="true"></div>
+<p>MIT License. Copyright © 2026 <a href="https://okzgn.com">OKZGN</a></p>
+<nav aria-label="Project">
+<a href="../../docs/">Docs</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/CHANGELOG.md">Changelog</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/SECURITY.md">Security</a>
+<a href="https://www.npmjs.com/package/dx-server-js">npm</a>
+<a href="https://github.com/okzgn/dx-server-js/issues">Issues</a>
+</nav>
+</footer>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<!-- Generated from README.md: edit that file and run "npm run docs". -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watch commands · DX Server</title>
+<meta name="description" content="Run a command when the files of a folder change.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DX Server">
+<meta property="og:title" content="Watch commands · DX Server">
+<meta property="og:description" content="Run a command when the files of a folder change.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ebebeb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../site.css">
+<script src="../../site.js"></script>
+</head>
+<body class="docs">
+<a class="skip" href="#content">Skip to the content</a>
+<header class="top" data-root="../../">
+<a class="brand" href="../../"><svg viewBox="0 0 28 24" width="28" height="24" aria-hidden="true"><path class="tone-1" d="M0 0h7v24H0z"/><path class="tone-2" d="M7 0h7v24H7z"/><path class="tone-3" d="M14 1.4A12 12 0 0 1 21 7v10a12 12 0 0 1-7 5.6z"/><path class="tone-4" d="M21 7a12 12 0 0 1 0 10z"/></svg>DX Server</a>
+<nav aria-label="Main">
+<a href="../../docs/" aria-current="true">Docs</a>
+<a href="../../docs/command-line/">Command line</a>
+<a class="wide" href="https://github.com/okzgn/dx-server-js">GitHub</a>
+</nav>
+</header>
+<div class="bar"><button type="button" popovertarget="pages">Menu</button><span>Guides</span></div>
+<div class="columns">
+<nav id="pages" class="pages" aria-label="Documentation" popover>
+<button type="button" class="close" popovertarget="pages" popovertargetaction="hide">Close</button>
+<p>Getting started</p>
+<ul>
+<li><a href="../">Quick start</a></li>
+<li><a href="../choose-a-setup/">Choose a setup</a></li>
+<li><a href="../development-and-production/">Development and production</a></li>
+</ul>
+<p>Guides</p>
+<ul>
+<li><a href="../live-reload/">Live reload</a></li>
+<li><a href="../build-ingestion/">Build ingestion</a></li>
+<li><a href="#content" aria-current="page">Watch commands</a><ul class="here">
+<li><a href="#how-the-previous-run-is-stopped">How the previous run is stopped</a></li>
+</ul></li>
+<li><a href="../routing-and-fallback/">Routing and fallback</a></li>
+<li><a href="../custom-middleware/">Custom middleware</a></li>
+<li><a href="../https/">HTTPS</a></li>
+<li><a href="../translation-files/">Translation files</a></li>
+<li><a href="../frontend-patches/">Frontend patches</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../command-line/">Command line</a></li>
+<li><a href="../network-access/">Network access</a></li>
+<li><a href="../ports-and-processes/">Ports and processes</a></li>
+<li><a href="../security-headers/">Security headers</a></li>
+<li><a href="../files-and-folders/">Files and folders</a></li>
+<li><a href="../troubleshooting/">Troubleshooting</a></li>
+</ul>
+<p>Project</p>
+<ul>
+<li><a href="../contributing/">Contributing</a></li>
+</ul>
+<p class="version">Version 3.1.0</p>
+</nav>
+<main id="content" tabindex="-1">
+<article>
+<h1>Watch commands</h1>
+<p>Run a command when the files of a folder change:</p>
+<pre class="terminal" tabindex="0"><code><span>npx</span> <span>dx-server-js</span> <span>--watch</span> <span>./src</span> <span>--watch-command</span> <span>&quot;node</span> <span>build.js&quot;</span></code></pre>
+<p>The command runs in the project root, once at the start (or when the folder is created) and then after each change, when <a class="option" href="../command-line/#watch-command-timeout"><code>--watch-command-timeout</code></a> milliseconds (5 seconds by default) pass without more changes. Its output is printed in your terminal, and its exit code when it fails.</p>
+<ul>
+<li><strong>Quotes</strong> group an argument: <code class="phrase"><span>&quot;node</span> <span>build.js</span> <span>--name</span> <span>'a</span> <span>b'&quot;</span></code>. Inside double quotes, <code>\&quot;</code> is a quote.</li>
+<li><strong><a class="option" href="../command-line/#shell"><code>--shell</code></a></strong> runs the command in a shell. You need it for pipes, for commands of the shell and, on Windows, for <code>npm</code>, <code>npx</code> and other <code>.cmd</code> scripts.</li>
+<li><strong><a class="option" href="../command-line/#watch-depth"><code>--watch-depth</code></a></strong> limits how many levels of folders are watched, and <strong><a class="option" href="../command-line/#watch-ignore"><code>--watch-ignore</code></a></strong> excludes paths. <code>node_modules</code>, dot files and dot folders are excluded by default.</li>
+</ul>
+<p>The watcher runs in <a class="option" href="../command-line/#dev"><code>--dev</code></a> and in <a class="option" href="../command-line/#built"><code class="phrase"><span>--built</span> <span>--ingest</span></code></a>. With <a class="option" href="../command-line/#prod"><code>--prod</code></a> these options print a warning and are ignored.</p>
+<h2 id="how-the-previous-run-is-stopped"><a class="self" href="#how-the-previous-run-is-stopped">How the previous run is stopped</a></h2>
+<p>If the command is still running when it has to start again, DX Server stops it first:</p>
+<ul>
+<li><strong>Linux and macOS:</strong> <code>SIGTERM</code> to its group of processes and, after a second, <code>SIGKILL</code> if any remains. A process that left the group is not stopped.</li>
+<li><strong>Windows:</strong> <code class="phrase"><span>taskkill</span> <span>/T</span> <span>/F</span></code> to the process and its children. If the main process had already ended, its children are not searched.</li>
+</ul>
+<p>If they cannot be stopped in time, a warning is printed and the next run starts anyway.</p>
+</article>
+<p class="edit">Is something wrong or missing? <a href="https://github.com/okzgn/dx-server-js/edit/main/README.md">Edit this page</a></p>
+<nav class="steps" aria-label="Previous and next page">
+<a class="previous" href="../build-ingestion/"><span>Previous</span>Build ingestion</a>
+<a class="next" href="../routing-and-fallback/"><span>Next</span>Routing and fallback</a>
+</nav>
+</main>
+<div class="sections">
+<nav aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#how-the-previous-run-is-stopped">How the previous run is stopped</a></li>
+</ul>
+</nav>
+</div>
+</div>
+<footer class="bottom">
+<div class="wedge" aria-hidden="true"></div>
+<p>MIT License. Copyright © 2026 <a href="https://okzgn.com">OKZGN</a></p>
+<nav aria-label="Project">
+<a href="../../docs/">Docs</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/CHANGELOG.md">Changelog</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/SECURITY.md">Security</a>
+<a href="https://www.npmjs.com/package/dx-server-js">npm</a>
+<a href="https://github.com/okzgn/dx-server-js/issues">Issues</a>
+</nav>
+</footer>
+</body>
+</html>

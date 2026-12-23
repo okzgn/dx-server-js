@@ -1,322 +1,811 @@
 # DX Server
 
-**DX Server** is a lightweight development/production server and build tool designed for modern frontend applications. It provides essential developer experience (DX) features out of the box, including live-reload, Single Page Application (SPA) routing, automatic SSL generation, and a unique Build Ingestion system to monitor your build processes directly from the browser.
-
-## Key Features
-
-*   ⚡ **Live-Reload:** Automatic full-page browser refresh on file changes via Server-Sent Events (SSE). (It reloads the page; it is not a module-level HMR.) Open tabs reload themselves when DX Server restarts.
-*   🍦 **Vanilla / No-Bundler Mode:** Reload on any file edit (HTML, CSS, JS) without requiring a bundler, build step, or touching `index.html`.
-*   🧭 **SPA Support:** Smart fallback routing. Serves `index.html` automatically for client-side routes requested by the browser (navigations that accept `text/html`).
-*   🛠️ **Build Ingestion:** Pipe your bundler's `stdout` directly to DX Server. It analyzes the logs to detect build states (success, error) and reloads the browser accordingly. The piped output is still printed in your terminal.
-*   🔒 **Zero-Config SSL:** Automatic self-signed SSL certificate generation using `mkcert` (valid for `localhost`, `127.0.0.1` and `::1`, and for the names and addresses of your machine when the server is reachable from your network). A local CA is generated once and reused, so you trust it only once to remove the browser warning.
-*   🩹 **Frontend Patches:** Optional injection to wrap `console.error` (for better object inspection) and enforce global `fetch` timeouts (preventing browser freezes during reloads or infinite loops).
-*   🌍 **Language Management:** Built-in same-origin endpoint (`/dx-lang`) to update translation JSON files dynamically (keeping their formatting).
-*   🔄 **Watch Commands:** Execute custom CLI commands (like linters, bundlers, compilers) automatically when files change.
-*   🚪 **Auto Port-Killing:** In `--dev`, automatically frees up the requested port if it's already in use (only the process listening on that exact port is stopped). `--prod` never stops another process unless you pass `--kill`.
-*   🔌 **Custom Middleware Support:** Drop a `dx-server.middleware.js` file into your project root to handle custom HTTP headers, route rules, or API mocking, using Express syntax. Compatible with live-reload.
-*   🛑 **Graceful Shutdown:** `SIGTERM`/`SIGINT` let the requests in progress finish before the process exits (containers, process managers).
-
-## Requirements
-
-*   **Node.js:** v22.22.0 or higher.
-
-## Installation
-
-You can install DX Server via NPM: 
+A development and production server for frontend projects. It serves a folder, reloads the browser when your build finishes, and tells you when the build fails. It works with any bundler that prints to a terminal, and without one.
 
 ```bash
-npm install dx-server-js
+npm install -D dx-server-js
+npx dx-server-js
+```
 
-# or
-# as a dev dependency in your project:
+It serves `www` at `http://localhost:8080` and opens it in your browser. There is no configuration file.
 
+*   **[Live reload](#live-reload)** of the open tabs, also after the server restarts.
+*   **[Build ingestion](#build-ingestion)**: pipe your bundler into DX Server and it knows if the build is running, finished or broken.
+*   **[Watch commands](#watch-commands)**: run a linter or a compiler when your files change.
+*   **[Routing](#routing-and-fallback)** for single page applications and for sites with many pages.
+*   **[Custom middleware](#custom-middleware)** in one Express file: mock an API, proxy it, add headers.
+*   **[HTTPS](#https)** with a certificate that is generated for you, or with your own.
+*   **[Translation files](#translation-files)** saved from your own page while you develop.
+*   **[Production mode](#development-and-production)** with compression, caching and a clean shutdown.
+
+DX Server reloads the whole page. If you need to replace a module and keep the state of the page (HMR), use the development server of your bundler.
+
+**Contents**
+
+*   **Getting started:** [Quick start](#quick-start) · [Choose a setup](#choose-a-setup) · [Development and production](#development-and-production)
+*   **Guides:** [Live reload](#live-reload) · [Build ingestion](#build-ingestion) · [Watch commands](#watch-commands) · [Routing and fallback](#routing-and-fallback) · [Custom middleware](#custom-middleware) · [HTTPS](#https) · [Translation files](#translation-files) · [Frontend patches](#frontend-patches)
+*   **Reference:** [Command line](#command-line) · [Network access](#network-access) · [Ports and processes](#ports-and-processes) · [Security headers](#security-headers) · [Files and folders](#files-and-folders) · [Troubleshooting](#troubleshooting)
+*   **Project:** [Contributing](#contributing) · [License](#license)
+
+## Getting started
+
+### Quick start
+
+From an empty folder to a page that reloads when you save it, in four steps. You need Node.js 22.22.0 or higher.
+
+#### 1. Install it in your project
+
+```bash
 npm install -D dx-server-js
 ```
 
-## Quick Start
+#### 2. Create the page
 
-Run the server from your project root (defaults to serving the `www` folder on port `80`):
+DX Server serves the `www` folder. Save this as `www/index.html`:
 
-```bash
-npx dx-server-js --dev
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>My app</title>
+</head>
+<body>
+    <h1>Hello</h1>
+</body>
+</html>
 ```
 
----
+#### 3. Start the server
 
-## CLI Options & Configuration
-
-Run `npx dx-server-js --help` to print the list of options. Invalid options print the same list and exit with code `1`.
-
-Invalid values never fall back silently to another place: an invalid `--port` or `--network`, a `--root` or `--public` folder that does not exist, custom SSL files that cannot be read, or contradictory flags (`--dev --prod`, `--ssl --no-ssl`) exit with code `1` and an explanation. Invalid numbers (`--cache abc`) print a warning with the default value in use, and options without effect in the current mode print a warning.
-
-Relative paths (`--root`, `--public`, `--lang`, `--watch`, `--cert`, `--key`) are resolved from the current directory, like any command line tool. Only `--fallback` is resolved from the public folder.
-
-### 🚀 Server Modes
-| Flag | Description |
-| :--- | :--- |
-| `--dev` | **(Default)** Enables live-reload, caching disabled, custom middleware reload, and activates the `/dx-lang` endpoint. Only reachable from your machine unless `--network` says otherwise, and frees a busy port. It cannot be combined with `--prod`. |
-| `--prod` | Disables live-reload and lang endpoints. Enables gzip compression and static file caching. Listens on every interface (`::`) and never stops another process that uses the port (unless `--kill`). Writes nothing to disk (works on read-only file systems; only `--built`, and `--ssl` without `--cert`/`--key`, write their files in `dx-server/`). |
-| `--built` | Enables **Build Ingestion** mode to monitor another process's `stdout` piped into DX Server. |
-| `--ingest` | Enables *only* ingestion (does not start the HTTP server). Requires `--built`. Useful when combined with `--watch` and `--watch-command`. HTTP-only options are reported and not validated in this mode. |
-| `--no-bundler` | Enables **Vanilla / No-Bundler mode**. Reloads the browser immediately on any file change (HTML, CSS, JS) and supports multi-page websites. |
-
-### ⚙️ General Settings
-| Flag | Default | Description |
-| :--- | :--- | :--- |
-| `--port <number>` | `80` / `443` | Set the server port (1-65535, otherwise the server exits with code `1`). Defaults to `443` if `--ssl` is enabled, otherwise `80`. An explicit port is always respected (for example `--ssl --port 80`). |
-| `--root <path>` | `cwd()` | Set the project root directory (it must exist). The `www`, `lang` and `dx-server` folders and `dx-server.middleware.js` are resolved from it, and the `--watch-command` runs in it. |
-| `--public <path>` | `www` | Set the public folder to serve static files from (it must exist). |
-| `--lang <path>` | `lang` | Set the directory for saving translation JSON files. If missing, DX Server creates it during the first save attempt that passes request validation, before writing the file. |
-| `--no-lang` | `false` | Disable the `/dx-lang` write endpoint, even in `--dev`. |
-| `--lang-reject-proxy` | `false` | Reject translation requests that have proxy forwarding headers even when `--network` allows LAN access. Without LAN opt-in, those requests are already rejected. |
-| `--lang-allow-from <ip-or-cidr>` | - | Restrict `/dx-lang` to these direct peer IPs or CIDR ranges (IPv4 or IPv6; repeatable). This does not grant LAN access by itself. |
-| `--network <ip>` | `127.0.0.1` in `--dev`, `::` in `--prod` | Bind to a specific network interface: an IPv4 or IPv6 address, or `localhost` (e.g., `127.0.0.1` for this machine only, `0.0.0.0` for local network access). `--dev` is only reachable from your machine unless you set it. |
-| `--cors <origins>` | any origin | Comma-separated list of origins allowed by CORS, with credentials (cookies, HTTP authentication), e.g. `"http://localhost:3000, https://app.test"`. By default (and with `"*"`) any origin is reflected **without credentials**. Built-in CORS skips the four [internal endpoint paths](#5-custom-server-middleware-dx-servermiddlewarejs), regardless of mode or method. |
-| `--silent` | `false` | Suppresses non-critical terminal output (logs, info, warnings, banner) and the passthrough of the piped output in `--built` mode. Errors are always printed. |
-| `--no-kill` | `false` | Disables the automatic port-killing feature of `--dev`: if the port is busy, the server exits with code `1`. |
-| `--kill` | `false` | Enables the port-killing feature in `--prod`, where it is off by default (a busy port exits with code `1`). See *Port Killing* in *Important Considerations*. |
-| `--no-open` | `false` | Does not open the browser automatically. In `--prod` the browser is only opened when the server is started from a terminal (never as a service). |
-| `--no-csp` | `false` | Does not send the `Content-Security-Policy` header (the policy of `--prod` blocks inline scripts and external CDNs; the one of `--dev` blocks external CDN scripts and `eval`). See [Content-Security-Policy](#7-content-security-policy-and-security-headers). |
-| `--cache <ms>` | `86400000` in `--prod`, `0` in `--dev` | Set `maxAge` (in ms) for static files caching. `index.html` is never cached: it is always sent with `Cache-Control: no-cache` (revalidated with its `ETag`), also when it is requested as a file (`fetch('/index.html')`). In `--dev` it is `0` to prevent stale assets, unless you set it explicitly. |
-| `--fallback <path>` | `404.html` | Define a custom HTML fallback file to be served when no route or static file matches the request: missing assets, `fetch`/XHR calls to routes that do not exist, other methods than `GET`/`HEAD`, and `--prod` navigations while `index.html` is unavailable (browser navigations get `index.html`, see [SPA Routing Logic](#4-spa-routing-logic)). It must be inside the public folder. The HTTP status is taken from the file name (see below). |
-| `--version` | - | Prints the current DX Server version and exits. |
-| `--help` | - | Prints the list of available server modes and options. |
-
-### 🔒 SSL Configuration
-| Flag | Description |
-| :--- | :--- |
-| `--no-ssl` | **(Default)** Runs the server over HTTP. |
-| `--ssl` | Enables HTTPS. Automatically generates self-signed certificates using `mkcert` if custom certs are not provided. Generated certificates are renewed automatically when they are about to expire, or when they do not cover the current names and addresses of your machine. |
-| `--cert <path>` | Path to a custom SSL `.crt` file (Requires `--ssl` and `--key`). |
-| `--key <path>` | Path to a custom SSL `.key` file (Requires `--ssl` and `--cert`). |
-
-With `--cert`/`--key`, both files must exist: otherwise the server exits with code `1` (it never falls back to self-signed `localhost` certificates). They are never served, even if the public folder contains them. The HTTPS server validates the pair before freeing the requested port, so an invalid certificate cannot stop an existing service and then fail to start.
-
-Generated files live in `dx-server/self-signed-certificates/` (with a `.gitignore`, so the private keys are never committed; on Linux/macOS the keys are only readable by your user). The certificate is signed by a local CA that is **not** installed in your system. Browsers will show a warning until you trust `ca.crt` (from that same folder) in your OS or browser. The CA and its key (`ca.key`) are kept and reused when the certificate is renewed, so you only trust it once (a new CA, with a warning, is only created when it is missing, invalid or expires in less than 30 days). Keep `ca.key` private: anyone with it can create certificates that your browser trusts. The certificate covers `localhost`, `127.0.0.1` and `::1`, plus the host name and the network addresses of your machine when the server is reachable from your network (`--network 0.0.0.0`, `::` or a network address, and `--prod` by default), so other devices of your LAN can use HTTPS once they trust the CA.
-
-### 👁️ Watcher & Commands
-| Flag | Default | Description |
-| :--- | :--- | :--- |
-| `--watch <path>` | - | Extra directory to observe for live-reload and command execution (a relative path is resolved from the current directory). Required by the other `--watch-*` options and by `--shell`. |
-| `--watch-command <cmd>` | - | CLI command to execute (in the root folder) when the server starts and when files in the watch folder change. Quoted arguments are supported anywhere in an argument (`"node build.js --name 'a b' --define:ENV=\"production build\""`); inside double quotes `\"` is a quote. |
-| `--watch-command-timeout <ms>`| `5000` | Debounce timeout (in ms) before executing the watch command. |
-| `--watch-depth <number>` | `5` | Maximum subdirectory depth the watcher will traverse. |
-| `--watch-ignore <string>` | `node_modules, .*`| Comma-separated list of regular expressions (matched against the full path) to ignore. Commas inside `{}`, `()` or `[]` belong to the expression (`\d{2,4}`), and `\,` is a literal comma. An entry that is not a valid regular expression is used as a folder or file name (with a warning). The default ignores `node_modules` folders and dotfiles/dotfolders. |
-| `--shell` | `false` | Executes the `--watch-command` in shell mode (pipelines, shell builtins and `.cmd` scripts such as `npm` on Windows). Requires `--watch-command`. |
-
-The watch command runs once when the watcher is ready (if the watch folder exists) and then after changes to that folder, subject to the debounce delay. Changes in other folders do not cancel it. DX Server prints the command's output in your terminal.
-
-Before starting another run, DX Server attempts to stop the previous one. On Linux and macOS it sends `SIGTERM` to the process group, even if its leader has exited, and sends `SIGKILL` if the group remains after one second. Processes that leave the group are outside this check. On Windows it uses `taskkill /T /F` while the leader is running; if the leader has already exited, DX Server does not check for remaining descendants. DX Server warns when the stop attempt times out and can start the next run even if a process remains.
-
-The watcher only runs in `--dev` and in `--built --ingest`. With `--prod` there is no watcher: `--watch` and `--watch-command` print a warning and are ignored.
-
-### 🏗️ Build Ingestion Options (Requires `--built`)
-| Flag | Default | Description |
-| :--- | :--- | :--- |
-| `--built-config <file>` | - | Load a JSON rules file, resolved from the current directory. Repeat to combine files. |
-| `--built-confirm-keywords <str>`| - | Comma-separated patterns that identify a successful build. Replaces the `confirm` list from the files. |
-| `--built-error-keywords <str>` | `\bERROR\b, bundle generation failed` | Comma-separated patterns that identify build errors. Replaces the `error` list from the files. |
-| `--ingest-limit <bytes>` | `1048576` (1MB)| Maximum size (UTF-8 bytes) of the `stdout` retained in `dx-server/_built.tmp.stdout`. |
-
-Plain keyword strings are case-insensitive regex patterns. Use `/pattern/flags` to set flags explicitly (`/FAIL/` is case-sensitive; `/fatal, retry/i` is one pattern). Commas inside slash-delimited expressions, `{}`, `()` or `[]` are preserved; use `\,` for a literal comma in a plain keyword. Build rules support `d`, `i`, `m`, `s` and `u`; `g` is implicit and `y` is unsupported. An invalid CLI pattern is searched as literal text with a warning. `--watch-ignore` accepts the same slash syntax, but discards `g` and `y` with a warning so matches do not depend on previous paths.
-
-With `--prod`, `--built` prints and saves piped output and records the build state. There is no live-reload or build error page in `--prod`.
-
-### 🩹 Frontend Patching
-| Flag | Default | Description |
-| :--- | :--- | :--- |
-| `--frontend` | `false` | Injects polyfills and patches `fetch` and `console.error` into the client (`--dev` only). |
-| `--frontend-fetch-timeout <ms>`| `30000` | Timeout (in ms) for the injected `fetch` interceptor. Requires `--frontend`. |
-
----
-
-## Advanced Usage Guide
-
-### 1. Build Ingestion (Piping `stdout`)
-DX Server can read the output of your bundler (Webpack, Vite, Esbuild, etc.) to understand the state of your build. If an error is detected, DX Server reports it in the terminal and shows the output line of the error (for example `ERROR in ./src/app.ts:3:1`) in the browser while the entry point is unavailable.
-
-**Example:**
 ```bash
-# Pipe your bundler's watch mode into DX Server
-npm run build:watch | npx dx-server-js --built --built-error-keywords "SyntaxError, Failed to compile"
+npx dx-server-js
 ```
-*How it works:*
-*   The piped output is printed in your terminal as it arrives (unless `--silent`).
-*   Terminal escape sequences (colors, hyperlinks) are removed before the output is scanned, also when a chunk splits them, so colored output is detected like plain text (some tools color their output even when it is piped). Your terminal still shows the colors; `_built.tmp.stdout` keeps the plain text.
-*   Each new piece of output is scanned for error and confirm keywords along with a tail of up to 256 UTF-16 code units from preceding output. A match across chunks needs to fit within that overlap and the new text.
-*   An error keyword sets the state to `error`, and it stays in `error` while the bundler keeps printing. After a quiet period of about 1.5 seconds, the next output is considered a new build cycle. A confirm keyword always sets the state to `built`.
-*   The default `\bERROR\b` matches `ERROR in ./src/index.ts`, but not TypeScript's `Found 0 errors.`. Use confirm patterns to identify successful completions specific to a tool.
-*   The server reads and reports build problems even when `index.html` exists. Build errors alone do not reload a working page. When the entry point is unavailable, open tabs reload to the connecting page, which can show the error. The producer publishes the state and its error detail (the output line that contains the error, cut around the match when it is very long) together in an atomic `_buildStatus.tmp` snapshot and still writes the legacy `_built.tmp`/`_error.tmp` pair for compatibility. Readers fall back to the legacy pair when no usable snapshot is available. A `--dev` server without `--built` only reads those files. On orderly shutdown, the producer removes the transient build state and retains the latest `_built.tmp.stdout`.
-*   If a chunk ends in a letter, digit or underscore, a match ending at that boundary is deferred until more output arrives or the input closes. Saving the retained output does not finalize a pending match, so `Found 0 error` followed by `s.` is not confused with an error even after a pause.
-*   When the piped process ends (it finished or crashed), a warning is printed.
 
-**Example `build-rules.json`:**
+Your browser opens `http://localhost:8080`. Edit `index.html`, save it, and the page reloads.
+
+> 💡 **Tip:** if you write plain CSS and JavaScript, without a build, add `--no-bundler` and the page reloads when any file changes. [Choose a setup](#choose-a-setup) has the command for each kind of project.
+
+#### 4. Keep the commands in `package.json`
 
 ```json
 {
-  "error": ["/\\bERROR\\b/i", { "pattern": "fatal: ", "literal": true }],
-  "confirm": ["/compiled successfully/i", { "pattern": "Found 0 errors", "flags": "i" }]
+  "scripts": {
+    "dev": "dx-server-js",
+    "start": "dx-server-js --prod --port 8080"
+  }
 }
 ```
 
-Pass `--built --built-config ./build-rules.json`. Each list accepts strings or objects with `pattern` and optional `flags` and `literal`. `literal: true` matches text without regex metacharacters; plain strings and objects without flags default to case-insensitive matching. Lists from multiple files are concatenated in order. A section present in any file replaces that section's defaults; a CLI list overrides the entire corresponding section. An empty list disables that section if there are no other entries for it; an explicit empty CLI value always disables it. A missing file, malformed JSON or invalid file rule stops startup with exit code `1`.
+`npm run dev` starts the development server and `npm start` the production one.
 
-**Ingestion only (no HTTP server)** is useful to run a command when your sources change:
+#### Project layout
+
+Only the public folder is required.
+
+```text
+my-app/
+├─ www/                       Public folder: everything that is served
+│  ├─ index.html              Entry point
+│  └─ 404.html                Page for missing files (optional)
+├─ lang/                      Translation files (optional)
+├─ dx-server.middleware.js    Your middleware (optional)
+└─ dx-server/                 Internal state: add it to .gitignore
+```
+
+### Choose a setup
+
+The only thing to decide is how DX Server knows that it has to reload the page.
+
+| Your project | Command | The page reloads when |
+| :--- | :--- | :--- |
+| Plain HTML, CSS and JavaScript | `npx dx-server-js --no-bundler` | Any file of the public folder changes |
+| A bundler that rewrites `index.html` in each build | `npx dx-server-js` | `index.html` changes |
+| A bundler with a watch mode | `npm run build:watch \| npx dx-server-js --built` | The build finishes without errors |
+| A build command without a watch mode | `npx dx-server-js --no-bundler --watch ./src --watch-command "node build.js"` | A source or its result changes |
+| Production | `npx dx-server-js --prod --port 8080` | Never |
+
+If your files are not in `www`, add `--public ./dist` (or the folder of your build) to any of them.
+
+### Development and production
+
+`--dev` is the default. `--prod` is another set of defaults, made for deployments. They cannot be combined.
+
+| | `--dev` | `--prod` |
+| :--- | :--- | :--- |
+| Listens on | `127.0.0.1`: only your machine | `::`: every network interface |
+| Default port | `8080`, or `8443` with `--ssl` | `80`, or `443` with `--ssl` |
+| Live reload and watcher | Yes | No |
+| Static files | Not cached | Cached for a day, compressed with gzip |
+| HTML files | Not cached | Revalidated in each request (`no-cache` and `ETag`) |
+| `POST /dx-lang` | Yes, only from your machine | No |
+| Accepted `Host` | Local names and `--allow-host` | Any |
+| Sites that can read the responses | Local ones | Any, without credentials |
+| When the port is busy | Stops the previous server of the same project | Exits with code `1` |
+| Opens the browser | Yes | Only when it is started from a terminal |
+| Middleware that cannot be loaded | Reported; requests continue without it | The server does not start |
+| Middleware that fails in a request | Reported; the request continues | The request gets a `500` |
+| Missing `index.html` | Page that waits for it and shows the build error | `--fallback` file, or an empty `404` |
+| Writes to disk | State files in `dx-server/` | Nothing, except with `--built` or a generated certificate |
+
+> ⚠️ **Warning:** `--dev` serves your sources and has an endpoint that writes to disk, without authentication. Never expose it to a public network: deploy with `--prod`.
+
+#### Run it in production
+
+`--prod` uses ports `80` and `443`, which usually need privileges on Linux. Behind a reverse proxy, choose a higher one and listen only on your machine:
+
+```bash
+npx dx-server-js --prod --port 8080 --network 127.0.0.1
+```
+
+It works on read-only file systems. If the system has no IPv6 and the start fails with `Server ADDRESS NOT AVAILABLE`, use `--network 0.0.0.0`.
+
+On `SIGTERM` or `SIGINT` (Ctrl+C) the server stops accepting connections, lets the requests in progress finish, and exits. It never takes more than five seconds, so it fits containers and process managers.
+
+## Guides
+
+### Live reload
+
+In `--dev`, DX Server adds a small script at the beginning of the `<head>` of every HTML page. The script keeps a connection open (Server-Sent Events) and reloads the page when the server says so. Your files are not modified.
+
+The page reloads two seconds after the last change, so saving several files at once is a single reload.
+
+#### Without a bundler
+
+```bash
+npx dx-server-js --no-bundler
+```
+
+Any change in the public folder reloads the page: HTML, CSS, JavaScript, images. It also works in sites with many pages: `/about.html` and `/about/` get the script too.
+
+#### With a bundler
+
+By default DX Server waits for your build, because reloading in the middle of one shows a broken page. It reloads:
+
+*   when `index.html` changes, or
+*   when the build state is known (see [Build ingestion](#build-ingestion)), one second after the scripts, styles and pages of the public folder stop changing, if the build was successful.
+
+If your bundler does not rewrite `index.html`, use build ingestion.
+
+#### When the server restarts
+
+The open tabs reconnect and reload themselves once. If you start the server again within a minute, it does not open another tab.
+
+### Build ingestion
+
+Pipe the output of your bundler into DX Server. It reads the output, detects if the build is running, finished or broken, and reloads the browser only when there is something new to see.
+
+```bash
+npm run build:watch | npx dx-server-js --built
+```
+
+It works with any tool that prints its progress, such as Webpack, Vite, esbuild or `tsc`. The output is still printed in your terminal, with its colors.
+
+```console
+Compiling...
+DX Server Build result: compilation
+ERROR in ./src/app.js:3:1
+DX Server Build result: error
+Error keyword detected: \bERROR\b
+```
+
+An error does not reload a page that works: you keep the last good version while you fix it. If the bundler has emptied the public folder, the browser shows the line of the error until `index.html` is back.
+
+> 💡 **Tip:** a pipe only carries the standard output. Some tools, such as esbuild, write their errors to the standard error: join both with `npm run build:watch 2>&1 | npx dx-server-js --built`.
+
+#### Build states
+
+| State | When | Browser |
+| :--- | :--- | :--- |
+| `compilation` | At the start, and when a line announces a build (`Compiling...`, `building for production...`) | Waits |
+| `built` | A success pattern appears or, if there is none, there is new output without errors | Reloads if the files changed |
+| `error` | An error pattern appears | Keeps the page, or shows the error if there is no `index.html` |
+
+*   The patterns of a piece of output are read in order: an error wins if it is on a later line than the success.
+*   **Without success patterns**, the output that follows about 1.5 seconds of silence is a new build. Messages of a tool that only waits, such as `Watching for file changes.`, are not.
+*   **With success patterns**, only a success or a new build ends an error. Use text that every successful build prints.
+
+#### Choose the patterns
+
+By default an error is the word `ERROR` or the text `bundle generation failed`. The word is not searched inside file names, and `Found 0 errors.` is not an error.
+
+```bash
+npm run build:watch | npx dx-server-js --built --built-confirm-keywords "compiled successfully" --built-error-keywords "SyntaxError, Failed to compile"
+```
+
+Each list replaces its default one. See [how patterns are written](#patterns).
+
+To share the rules with your team, save them in a file:
+
+```json
+{
+  "error": [
+    "/\\bERROR\\b/i",
+    { "pattern": "fatal: ", "literal": true }
+  ],
+  "confirm": [
+    "/compiled successfully/i",
+    { "pattern": "Found 0 errors", "flags": "i" }
+  ]
+}
+```
+
+```bash
+npm run build:watch | npx dx-server-js --built --built-config ./build-rules.json
+```
+
+*   Each entry is a pattern, or an object with `pattern` and, optionally, `flags` and `literal`. With `"literal": true` the text is searched as it is.
+*   `--built-config` can be repeated: the lists are joined in order.
+*   A list of a file replaces the default one, and a list of the command line replaces the ones of the files. An empty list disables that detection.
+*   A missing file, invalid JSON or an invalid rule stops the start with code `1`.
+
+#### Only the ingestion
+
+`--ingest` reads the build and runs a watch command, without an HTTP server:
+
 ```bash
 npm run build:watch | npx dx-server-js --built --ingest --watch ./src --watch-command "npm run lint" --shell
 ```
 
-### 2. Frontend Mode (`--frontend`)
-When enabled (in `--dev`), DX Server injects a lightweight script into your pages that provides the following. The client script is injected at the beginning of `<head>`, so the patches are ready before the scripts of your page run.
-*   **Fetch Interceptor:** Automatically attaches an `AbortController` to global `fetch` calls. If the response (its headers) does not arrive within `--frontend-fetch-timeout`, the request is aborted and a warning is printed in the browser console. Once the response arrives, slow or streamed bodies are never aborted. This prevents the browser from freezing during reloads or development if you accidentally create an infinite fetch loop. Calls that already have their own `signal` (or are made with a `Request` object) keep their own cancellation.
-*   **Console Error Wrapper:** Enhances `console.error` to also print a JSON summary of error-like objects. This is highly useful for debugging on mobile devices or environments with limited object inspection capabilities.
-*   **Polyfills:** Injects safe fallbacks for `Object.hasOwn` and `Promise.prototype.finally`. When `AbortController` is not available, timeouts are simply not applied.
+Another `--dev` server of the same project reads the state that this process publishes, so the bundler and the server can run in different terminals.
 
-### 3. Language Management Endpoint
-In `--dev` mode, DX Server exposes a `POST /dx-lang` endpoint. This allows your frontend application (e.g., an admin panel or translation UI) to save JSON translation files directly to the disk.
+#### Details of the analysis
 
-**Frontend Fetch Example:**
-```javascript
-fetch('/dx-lang', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({
-    dir: 'en',          // Target language sub-folder
-    code: 'navbar',     // Filename (will become "en/navbar.json")
-    keys: {             // The JSON content to save
-      "welcome": "Welcome to my app!"
-    }
-  })
-});
-```
+*   Colors and other terminal sequences are removed before the analysis, also when they arrive split.
+*   A pattern can match across two pieces of output if it fits in the last 256 characters of the previous one plus the new one. A match that ends in a letter, a digit or an underscore at the end of a piece waits for more output, so `Found 0 error` followed by `s.` is not an error.
+*   The error detail is the line that contains it, cut around the match when it is very long.
+*   The last output is kept in `dx-server/_built.tmp.stdout`, up to `--ingest-limit` bytes.
+*   When the piped process ends, a warning is printed.
+*   With `--prod`, `--built` prints the output and records the state, without live reload nor error page.
 
-**Rules and responses:**
-*   New folders and files are created when they don't exist. Existing keys can be edited, and new keys can be added, but **no existing key can be removed**: a request with fewer keys than the file already has is rejected, so you don't accidentally delete translations.
-*   Status codes: `200` saved, `400` invalid body or keys missing, `403` rejected request, `409` the existing file is not a valid JSON object, `503` timed out waiting for the file lock (retry), `500` write error. Errors are never reported as success.
-*   Only `dir` and `code` names are used (no sub-paths): the file is always inside the lang folder. Names must be valid on every OS (no `<>:"/\|?*`, no trailing dot or space, no Windows reserved names such as `con` or `nul`), so the lang folder can be shared between platforms.
-*   Each instance queues saves and replaces the JSON atomically using a unique temporary file. Instances running this version use a lock file in the lang folder to coordinate saves to the same target. Each request checks for missing keys after acquiring the lock. A request that times out waiting for the lock receives `503`. The lock is cooperative: it does not coordinate with older versions or external editors. The formatting of an existing file is kept (indentation, line endings and final new line); new files are written with 2 spaces.
-*   *Origin protection:* because it writes to disk, the endpoint only accepts same-origin requests (no cross-site `Origin`/`Sec-Fetch-Site`) addressed to `localhost`, an IP address or the machine name (this blocks DNS-rebinding). Call it from the page served by DX Server, using the same host you opened it with.
-*   *This machine only:* by default `--dev` only listens on this machine (`127.0.0.1`), and the endpoint only accepts requests from this machine (any client of your network could forge the `Origin` and `Host` headers). To use it from other devices of your network, bind the server explicitly to a network address (for example `--network 0.0.0.0` or `--network 192.168.1.20`): then browser requests (with `Origin`) from the network are accepted too. In Docker, WSL or a VM, requests from the host come from another address: use `--network` there too.
-*   *Proxy policy:* without explicit LAN access, the endpoint rejects `Forwarded`, `X-Forwarded-*`, `Via` and other recognized forwarding headers. Add `--lang-reject-proxy` to keep that rejection with LAN access enabled. `--lang-allow-from` checks only the peer that opened the connection, never an IP claimed in a header. For example, `--network 0.0.0.0 --lang-reject-proxy --lang-allow-from 192.168.1.0/24` permits only direct LAN peers in that range, subject to the origin and host checks. The browser `Origin` must match the scheme and host seen by DX Server. A local proxy that omits forwarding headers appears local; use `--no-lang` when proxied writes must not be possible at all.
-*   *Payload Limit:* the JSON body is limited to 1MB by default (equivalent to roughly 1,000 large key-value pairs).
+### Watch commands
 
-### 4. SPA Routing Logic
-DX Server is optimized for Single Page Applications with an in-memory cache for the entry point. 
-When a `GET`/`HEAD` request hits the server, a middleware evaluates it before serving static files:
-1. It checks the request path and the `Accept` header. Requests for assets (paths with extensions other than `.html`/`.htm`) and requests that don't explicitly accept `text/html` (for example `fetch` or XHR calls with `Accept: */*`) bypass the interceptor and continue static serving. If the asset is missing, it serves the `--fallback` file (e.g., `404.html`) with its status.
-2. If the browser asks for an HTML document (a client-side route navigation), the middleware intercepts it. In `--dev`, existing `.html`/`.htm` files of the public folder are served with the hot-reload script injected; existing files without extension are served as normal static files. Files inside dot folders (`.git`, `.cache`...) are never served.
-3. A folder with its own `index.html` (multi-page sites) is served like a web server does: `/about/` serves `about/index.html`, and `/about` redirects to `/about/`.
-4. Any other route gets `index.html` (also a `.html` path that does not exist): it is read, the hot-reload script is injected (`--dev` only), and the result is **cached in memory**. It is served instantly on subsequent requests, and only re-read if its modification time changes.
-5. If `index.html` is unavailable, `--dev` shows a connecting page that reloads itself until it is available (with the build error, see Build Ingestion), and `--prod` answers with the `--fallback` file (or an empty `404`).
+Run a command when the files of a folder change:
 
-### 5. Custom Server Middleware (`dx-server.middleware.js`)
-DX Server allows you to extend its functionality by placing a `dx-server.middleware.js` file in your project root (or in the `--root` folder) using Express syntax. This is useful for adding custom HTTP response headers, CORS policies, request logging, or mocking API endpoints.
-
-**Example `dx-server.middleware.js`:**
-```javascript
-module.exports = function customMiddleware(req, res, next) {
-  // Add custom headers to specific API routes
-  if (req.path.startsWith('/api')) {
-    res.setHeader('X-Custom-Header', 'MyValue');
-    res.setHeader('Access-Control-Allow-Origin', '*');
-  }
-
-  // Always pass control to the next middleware/static handler
-  next();
-};
-```
-
-**Key Features of Custom Middleware:**
-*   **Zero Configuration:** DX Server automatically detects and loads `dx-server.middleware.js`, which must export a middleware function (`module.exports = function(req, res, next){ ... }`). In `--prod` it is loaded once at startup, and the server does not start (exit code `1`) if it cannot be loaded (for example a syntax error, or a module that does not export a function). In `--dev` it is loaded at startup too and checked on every request (so you can create or remove it while running): a file that cannot be loaded is reported in the terminal, and the requests continue without it until you fix it.
-*   **Reloadable:** In `--dev` mode the file is loaded again when it changes, without restarting `dx-server`. Between changes the module is kept, so its state (mock data, counters, connections) lives across requests like in `--prod`. Other modules that your middleware requires stay cached.
-*   **Protected Core:** The internal DX Server endpoints that are active for the current mode and method (`/dx-update`, `/dx-start-update`, `/dx-lang` and `/dx-client.js`) bypass your custom middleware. This ensures that custom errors or unhandled redirects in user code will never break core features like Live-Reload. A route that is not active in that mode (for example `/dx-lang` with `--no-lang`, or `/dx-update` in `--prod`) or with that method (a `GET` to the `POST`-only `/dx-lang`) is a normal route and reaches your middleware. Your own routes can use any other path (also `/dx-panel`).
-*   **CORS on those paths:** `--cors` skips all four paths, including case variants and trailing slashes, even when a request reaches your middleware because the corresponding endpoint is inactive.
-*   **Raw requests:** DX Server does not parse the request bodies for your middleware (only `/dx-lang` parses JSON), so it can stream, proxy or verify raw bodies. To read a JSON body, parse it yourself (for example with `express.json()` in your own project).
-*   **Safe Execution:** User middleware runs inside a `try...catch` boundary, and rejected promises of `async` middleware are handled too. Any exception is logged to the terminal without crashing the server process. In `--dev` the request continues to the next handler; in `--prod` it is answered with `500` and never continues (your middleware may be an access control).
-
-### 6. Vanilla Development (`--no-bundler`)
-If you are developing a traditional website with plain HTML, CSS, and JavaScript (without Webpack, Vite, or any build tool), use the `--no-bundler` flag.
-
-**Example:**
 ```bash
-npx dx-server-js --dev --no-bundler --port 3000
+npx dx-server-js --watch ./src --watch-command "node build.js"
 ```
 
-**How it works:**
-*   **Universal Live-Reload:** Any change made to `.css`, `.js`, or sub-page `.html` files immediately triggers a browser refresh (unlike bundler mode, which waits for `index.html` modification).
-*   **Multi-Page Injection:** DX Server automatically detects and injects the live-reload client script into all requested `.html` and `.htm` files (e.g., `/about.html`, `/contact.html`, or `/about/` for `about/index.html`), not just the root `index.html`.
+The command runs in the project root, once at the start (or when the folder is created) and then after each change, when `--watch-command-timeout` milliseconds (5 seconds by default) pass without more changes. Its output is printed in your terminal, and its exit code when it fails.
 
-### 7. Content-Security-Policy and Security Headers
-DX Server sends the security headers of [helmet](https://helmetjs.github.io/) in `--dev` and in `--prod`, including a `Content-Security-Policy` (CSP). **The policy is different in each mode**, and both are strict by default:
+*   **Quotes** group an argument: `"node build.js --name 'a b'"`. Inside double quotes, `\"` is a quote.
+*   **`--shell`** runs the command in a shell. You need it for pipes, for commands of the shell and, on Windows, for `npm`, `npx` and other `.cmd` scripts.
+*   **`--watch-depth`** limits how many levels of folders are watched, and **`--watch-ignore`** excludes paths. `node_modules`, dot files and dot folders are excluded by default.
 
-| Directive | `--prod` | `--dev` |
-| :--- | :--- | :--- |
-| `script-src` | `'self'` (no inline scripts, no external CDNs, no `eval`) | `'self' 'unsafe-inline'` (inline scripts allowed; external CDNs and `eval` blocked) |
-| `style-src` | `'self' https: 'unsafe-inline'` (inline styles and external `https:` stylesheets allowed) | `'self' 'unsafe-inline'` (external stylesheets, such as the Google Fonts CSS, blocked) |
-| `img-src` | `'self' data:` | `'self' data: blob:` |
-| `font-src` | `'self' https: data:` | `'self' https: data:` |
-| `connect-src` | `'self'` (inherited from `default-src`: `fetch`/XHR/WebSocket to another origin are blocked) | `'self' *` (any origin) |
-| Other | `default-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'self'`, `script-src-attr 'none'` (inline event handlers such as `onclick="..."` are blocked) | same |
+The watcher runs in `--dev` and in `--built --ingest`. With `--prod` these options print a warning and are ignored.
 
-`upgrade-insecure-requests` is only sent with `--ssl`, and `Strict-Transport-Security` only with `--prod --ssl`.
+#### How the previous run is stopped
 
-**Typical symptoms** of the policy (the browser console shows `Refused to ... because it violates the following Content Security Policy directive`):
-*   A `<script src="https://cdn...">` or an inline `<script>` that does not load/run in `--prod`.
-*   A bundle that fails in `--dev` because the bundler emits `eval` (for example Webpack with `devtool: 'eval'`): use another `devtool` (such as `source-map`) or `--no-csp`.
-*   Calls from your frontend to an API on another origin (for example `http://localhost:4000`) that fail in `--prod`.
-*   Images from other hosts, or `blob:` images in `--prod`, that are not shown.
+If the command is still running when it has to start again, DX Server stops it first:
 
-**How to fix it:** adjust your application (move inline scripts to files served by the public folder) or use `--no-csp`, which removes only the `Content-Security-Policy` header. If you prefer a custom policy, `--no-csp` plus a `Content-Security-Policy` header set in `dx-server.middleware.js` works too.
+*   **Linux and macOS:** `SIGTERM` to its group of processes and, after a second, `SIGKILL` if any remains. A process that left the group is not stopped.
+*   **Windows:** `taskkill /T /F` to the process and its children. If the main process had already ended, its children are not searched.
 
-The other helmet headers are always sent, also with `--no-csp`: `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and `Origin-Agent-Cluster`. Note that `Cross-Origin-Resource-Policy: same-origin` prevents other origins from embedding your files with `<img>` or `<script>` (`fetch` with CORS is controlled by `--cors`). Your `dx-server.middleware.js` can override any of them with `res.setHeader`.
+If they cannot be stopped in time, a warning is printed and the next run starts anyway.
 
-### 💡 Pro Tip: Smart HTTP Status Detection
-DX Server includes an intelligent feature for custom fallbacks: **it automatically detects the HTTP status code from your filename.**
+### Routing and fallback
 
-If you name your fallback file with a valid HTTP status code (e.g., `404.html`, `403.html`, or `500.html`) and pass it with `--fallback`, the server will parse that number and use it as the HTTP response status. This allows you to serve semantic error pages automatically without any extra configuration.
-Statuses that prohibit a response body (`204`, `205` and `304`) use `404` for a fallback file instead.
-*   `404.html` → Server responds with `404 Not Found`.
-*   `403.html` → Server responds with `403 Forbidden`.
-*   `200.html` → Server responds with `200 OK` (useful for specific SPA configurations).
+A request for a page and a request for a file are different things, and DX Server tells them apart by the path and the `Accept` header.
+
+| Request | Response |
+| :--- | :--- |
+| A file that exists | The file |
+| A folder with its own `index.html` (`/about/`) | That page; `/about` redirects to `/about/` |
+| Any other page that the browser navigates to (`/users/42`, `/users/jane.doe`) | `index.html`, so your router handles the path |
+| A missing file (`/app.js`, `/logo.png`) | The fallback file |
+| A `fetch` to a path that does not exist, or another method (`POST`) that nothing handles | The fallback file |
+| Dot files and dot folders (`/.git/config`) | The fallback file: they are never served, except `.well-known/` |
+
+A navigation is a `GET` or `HEAD` that accepts `text/html`. A path with the extension of a known type of file (scripts, styles, images, fonts, media, documents, archives) is always a file.
+
+`index.html` is kept in memory and read again when it changes.
+
+#### The fallback file
+
+The fallback is `404.html` of the public folder, if it exists. `--fallback` chooses another file of that folder, and **the name of the file is the HTTP status**:
 
 ```bash
 npx dx-server-js --prod --fallback 403.html
 ```
 
----
+*   `404.html` answers `404 Not Found`.
+*   `403.html` answers `403 Forbidden`.
+*   `200.html` answers `200 OK`.
 
-## Internal Architecture & Files
+A name that is not a status, and the statuses that cannot have a body (`204`, `205` and `304`), answer `404`. Without a fallback file, the response is an empty `404`.
 
-DX Server uses a `dx-server` folder in your project root for internal state. In `--prod`, DX Server writes there only for `--built` or when `--ssl` uses generated certificates:
-*   `dx-server/self-signed-certificates/`: Stores the `cert.crt` and `cert.key` generated by `mkcert`, and the local CA (`ca.crt` and its private key `ca.key`) that signed them, with a `.gitignore`.
-*   `dx-server/_buildStatus.tmp`: Atomic snapshot of the current build state and its detail (`{"state":"error","error":"..."}`). It is written to a temporary file and renamed, so a reader never sees a half-written state.
-*   `dx-server/_built.tmp`: Tracks the current build state (`compilation`, `built`, `error`) for compatibility with previous versions and external watchers.
-*   `dx-server/_built.tmp.stdout`: The latest retained output of the ingested process (plain text, without terminal escape sequences).
-*   `dx-server/_error.tmp`: Stores the output line of the latest build error, for compatibility with previous versions.
-*   `dx-server/_browserOpen.tmp`: Remembers that a tab is open (it is written when a tab connects, and when `--dev` stops with tabs open). Starting the server again within a minute does not open another tab: the open tabs reload themselves.
-*   `dx-server.middleware.js`: Optional custom middleware in your project root.
+### Custom middleware
 
-These files (and the files of `--cert`/`--key`) are never served, even if the public folder contains them (for example `--public .`) or a symlink inside the public folder points to them.
+Create `dx-server.middleware.js` in the root of your project. It is an Express middleware that sees every request before the files:
 
-*Note: It is recommended to add `dx-server/` to your `.gitignore`.*
+```javascript
+module.exports = function(req, res, next){
+    if(req.path === '/api/user'){
+        return res.json({ name: 'Ada' });
+    }
+    next();
+};
+```
 
----
+In `--dev` you can create, edit or delete the file without restarting the server. Between changes the module stays loaded, so its variables keep their values, like in `--prod`. The modules that it requires are not reloaded.
 
-## ⚠️ Important Considerations
+#### Proxy an API
 
-1. **Network Binding (`--network`):** By default, `--dev` binds to `127.0.0.1`, so it is only reachable from your machine (`http://localhost` works in the browsers). To test from other devices of your network (a phone, a VM), use `--network 0.0.0.0` or the address of your machine: a warning is printed, because `--dev` serves your sources and has endpoints that write to disk. `--prod` binds to `::` (IPv6 Unspecified), which usually covers both IPv4 and IPv6 on modern OS; if you encounter network availability errors (`EADDRNOTAVAIL`), explicitly set it to IPv4 using `--network 0.0.0.0`. In Docker, WSL or a VM, a `--dev` server must use `--network 0.0.0.0` to be reachable from the host. A value that is not an IP address (or `localhost`) exits with code `1`: it never falls back to all the interfaces.
-2. **Root Directory:** DX Server automatically uses your terminal's current directory (`process.cwd()`) as the root. If you need to run it from a different folder, use the `--root ./path/to/project` argument to ensure the `www`, `lang` and `dx-server` folders and the custom middleware are resolved correctly (and the `--watch-command` runs there).
-3. **Ports 80 / 443:** Binding to standard web ports on Linux usually requires `sudo` privileges (and macOS on older versions). If you don't want to run as root, use a higher port (e.g., `--port 8080`).
-4. **Port Killing:** By default, `--dev` frees up the requested port (usually taken by a previous run of your project): only processes listening on that exact port and on the requested interface (or a conflicting wildcard interface) are stopped (`SIGTERM`, then `SIGKILL`; `taskkill` on Windows). If you have a Docker container or a database unexpectedly running on that port, DX Server will stop it. When the port is free, nothing is done. Use `--no-kill` if you want traditional safe behavior (recommended on shared machines). `--prod` never stops another process by default: a busy port exits with code `1` (so a deployment never stops another service of the server, such as a web server on port 80); add `--kill` to free it there too. A busy port that is not freed always stops the start with code `1`, also on Windows and macOS, which would let a server bind `127.0.0.1` next to another process listening on `::` or `0.0.0.0`. A server on this machine (`127.0.0.1`, the `--dev` default) is opened as `localhost`, so the listeners that `localhost` reaches (`127.0.0.1`, `::1` and the wildcard addresses) count as using its port. It uses `lsof` or `ss` on Linux/macOS and `netstat` on Windows.
-5. **Security:** CORS restrictions are disabled by default for your files (any origin is reflected, without credentials; use `--cors` to restrict them and to allow credentials), but never for the internal `/dx-*` endpoints. The `--dev` mode exposes endpoints that allow disk writes (`/dx-lang`, only from this machine by default, protected against cross-origin requests but not authenticated). The live-reload token only prevents other sites from using the event stream: it is not an authentication. **Never** use `--dev` in a publicly exposed network or a production environment. Always use `--prod` for deployments. See [SECURITY.md](SECURITY.md).
-6. **Content-Security-Policy:** both `--prod` (default [helmet](https://helmetjs.github.io/) policy: blocks inline scripts and external scripts, API calls and images) and `--dev` (allows inline scripts, blocks external CDN scripts and `eval`) send a policy. Use `--no-csp` if your application needs more freedom. Without `--ssl`, `upgrade-insecure-requests` is removed from the policy (it would break a server that only listens on HTTP), and `Strict-Transport-Security` is only sent with `--prod --ssl` (in `--dev` it would force `localhost` to HTTPS on every port of your browser). Details: [Content-Security-Policy and Security Headers](#7-content-security-policy-and-security-headers).
-7. **Errors:** request errors (invalid JSON bodies, failing custom middleware) are logged in the terminal and answered with their status code only, never with stack traces.
-8. **Watch commands on Windows:** without `--shell`, the command is started directly, so scripts such as `npm` (`npm.cmd`) can't be launched. Use `--shell` for them.
-9. **Stopping the server:** on `SIGTERM` or `SIGINT` (Ctrl+C), DX Server stops accepting connections, gives requests in progress time to finish, closes its watchers, and attempts to stop the watch command as described above. It drains pending ingestion writes before removing transient build state. Shutdown has a five-second deadline; repeated signals are ignored while it stops. In `--dev`, the tabs that are open reload themselves when the server starts again (and no other tab is opened if it starts within a minute).
+Your page and your API share the origin, so there is no CORS to configure:
 
----
+```javascript
+const http = require('http');
 
-## Development
+module.exports = function(req, res, next){
+    if(!req.path.startsWith('/api/')){ return next(); }
+
+    const request = http.request({
+        host: '127.0.0.1',
+        port: 4000,
+        method: req.method,
+        path: req.url,
+        headers: req.headers
+    }, function(response){
+        res.writeHead(response.statusCode, response.headers);
+        response.pipe(res);
+    });
+    request.on('error', function(){ res.status(502).end(); });
+    req.pipe(request);
+};
+```
+
+Bodies reach your middleware without being parsed, so you can stream them. To read JSON, install Express in your project and use `express.json()`.
+
+#### Change a header
+
+```javascript
+module.exports = function(req, res, next){
+    res.setHeader('X-Robots-Tag', 'noindex');
+    next();
+};
+```
+
+`res.setHeader` also replaces any of the [security headers](#security-headers).
+
+#### ES modules
+
+Use `export default` in a project with `"type": "module"`:
+
+```javascript
+export default function(req, res, next){
+    next();
+}
+```
+
+Or fix the format with the extension: `dx-server.middleware.cjs` or `dx-server.middleware.mjs`. The first file that exists is loaded, in this order: `.js`, `.cjs`, `.mjs`.
+
+#### Errors
+
+| | `--dev` | `--prod` |
+| :--- | :--- | :--- |
+| The file cannot be loaded | Reported once; requests continue without it until you fix it | The server exits with code `1` |
+| It throws, or its promise is rejected | Reported; the request continues | The request gets a `500` and never continues |
+
+`--prod` is strict because your middleware may be what protects a page. The browser only receives the status of an error, never its message nor its stack: they are printed in your terminal.
+
+#### `OPTIONS` requests
+
+Your middleware receives them too, CORS preflights included. A preflight that you pass to `next()` is answered with `204`. If your middleware asks for credentials, let `OPTIONS` pass: browsers send preflights without them.
+
+#### Reserved paths
+
+These paths belong to DX Server and do not reach your middleware while they are active:
+
+| Path | Method | Active in |
+| :--- | :--- | :--- |
+| `/dx-client.js` | `GET` | `--dev` and `--prod` (in `--prod` it is an empty script) |
+| `/dx-update` | `GET` | `--dev` |
+| `/dx-start-update` | `GET` | `--dev` |
+| `/dx-lang` | `POST` | `--dev`, unless `--no-lang` |
+
+With another mode or method they are normal paths, but `--cors` never applies to them.
+
+### HTTPS
+
+`--ssl` serves your project over HTTPS, with a certificate that DX Server generates for you or with your own:
+
+```bash
+npx dx-server-js --ssl
+```
+
+It opens `https://localhost:8443` with a certificate generated by `mkcert`. The browser shows a warning until you trust the local certificate authority.
+
+#### Remove the browser warning
+
+Add `dx-server/self-signed-certificates/ca.crt` to the trusted authorities of your system or browser. You do it once: the authority is reused when the certificate is renewed.
+
+> ⚠️ **Warning:** keep `ca.key`, in the same folder, private. Anyone who has it can create certificates that your browser trusts. The folder has a `.gitignore`, and on Linux and macOS only your user can read the keys.
+
+#### Names of the certificate
+
+It covers `localhost`, `127.0.0.1` and `::1`. When the server is reachable from your network (`--network 0.0.0.0`, or `--prod`), it also covers the name and the addresses of your machine, so a phone can use HTTPS once it trusts `ca.crt`.
+
+The certificate is generated again when it expires in less than a week, or when it does not cover the current names and addresses. A new authority is only created, with a warning, when the previous one is missing, invalid, or expires in less than 30 days.
+
+#### Use your own certificate
+
+```bash
+npx dx-server-js --prod --ssl --cert ./fullchain.crt --key ./private.key
+```
+
+Both files are required. If one is missing or they do not match, the server exits with code `1` before touching the port: it never uses a generated certificate instead. They are never served, even if they are inside the public folder.
+
+### Translation files
+
+In `--dev`, your page can save its own translation files. It is useful to edit texts in place, or to build a small translation panel.
+
+```javascript
+fetch('/dx-lang', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+        dir: 'en',
+        code: 'navbar',
+        keys: { welcome: 'Welcome to my app!' }
+    })
+});
+```
+
+It saves `lang/en/navbar.json`. The folders are created when they do not exist, and `--lang` changes the main one.
+
+#### Rules
+
+*   Send all the keys of the file: you can edit and add keys, but **a request that lacks an existing key is rejected**, at any depth. Nobody deletes a translation by accident.
+*   `dir` and `code` are single names, valid in every system: without `/`, `\` or any of `<>:"|?*`, without a dot or a space at the end, and other than the reserved names of Windows (`con`, `nul`...).
+*   The body is limited to 1 MB.
+*   The format of an existing file is kept: its indentation, line endings and last line. New files use two spaces.
+*   The file is replaced in one step, and several servers can save the same file: they wait for each other with a lock file in the `lang` folder. Text editors do not take part in it.
+
+#### Status codes
+
+| Status | Meaning |
+| :--- | :--- |
+| `200` | Saved |
+| `400` | Invalid body, or existing keys are missing |
+| `403` | The request is not allowed (see below) |
+| `409` | The existing file is not a JSON object |
+| `503` | Another server is saving the same file: try again |
+| `500` | The file could not be written |
+
+#### Who can save
+
+By default, only pages of this server opened on your machine. The request must have the same origin as the server, and be addressed to `localhost`, an IP address, the name of your machine or an `--allow-host` name.
+
+*   **Other devices of your network** can save when you use `--network` with a network address, for example `--network 0.0.0.0`. You also need it when the server runs in Docker, WSL or a virtual machine.
+*   **`--lang-allow-from 192.168.1.0/24`** limits it to those addresses. It looks at the machine that connects, never at an address written in a header.
+*   **Proxies:** without network access, requests with forwarding headers (`Forwarded`, `X-Forwarded-*`, `Via`...) are rejected. `--lang-reject-proxy` rejects them also with network access. A proxy that does not send those headers looks like your own machine.
+*   **`--no-lang`** disables the endpoint.
+
+### Frontend patches
+
+`--frontend` adds some patches to your pages while you develop. They run before your scripts.
+
+```bash
+npx dx-server-js --frontend --frontend-fetch-timeout 10000
+```
+
+*   **`fetch` with a time limit.** A request without a response in 30 seconds is aborted, with a warning in the console, so a loop of requests does not freeze the browser. The limit ends when the response arrives: slow bodies and streams are not aborted. Calls with their own `signal`, or made with a `Request` object, are not touched.
+*   **Readable errors.** `console.error` also prints the error as text, for phones and consoles that do not let you inspect objects.
+*   **Old browsers.** `Object.hasOwn` and `Promise.prototype.finally` are added when they are missing.
+
+## Reference
+
+### Command line
+
+Every setting is an option of the command: there is no configuration file. A value can follow a space or an equals sign: `--port 3000` or `--port=3000`.
+
+```bash
+npx dx-server-js [options]
+```
+
+`npx dx-server-js --help` prints this list in your terminal.
+
+#### Modes
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--dev` | on | [Development mode](#development-and-production). |
+| `--prod` | off | [Production mode](#development-and-production). |
+| `--no-bundler` | off | Reload on any change, without waiting for a build. See [Live reload](#live-reload). `--dev` only. |
+| `--built` | off | Read the build that is piped into DX Server. See [Build ingestion](#build-ingestion). |
+| `--ingest` | off | Only read the build and run the watch command, without an HTTP server. Requires `--built`. |
+
+#### Server options
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--port <number>` | `8080` in `--dev`, `80` in `--prod` | Port, from 1 to 65535. With `--ssl` the defaults are `8443` and `443`. |
+| `--network <ip>` | `127.0.0.1` in `--dev`, `::` in `--prod` | Address to listen on: IPv4, IPv6 or `localhost`. `0.0.0.0` is every IPv4 interface. See [Network access](#network-access). |
+| `--allow-host <name>` | none | Accept this name in the `Host` header. `.example.com` includes its subdomains. Repeatable. `--dev` only. |
+| `--cors <origins>` | Local ones in `--dev`, any in `--prod` | Comma-separated origins that can read the responses, with credentials. `"*"` is any origin, without credentials. |
+| `--no-csp` | off | Do not send the `Content-Security-Policy` header. See [Security headers](#security-headers). |
+| `--kill` | off | Stop any process that listens on the port. See [Ports and processes](#ports-and-processes). |
+| `--no-kill` | off | Stop nothing, not even the previous server of this project. |
+| `--no-open` | off | Do not open the browser. |
+| `--silent` | off | Print only errors. The output of the piped build is hidden too. |
+
+#### Files and caching
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--root <path>` | Current directory | Project root. The `www`, `lang` and `dx-server` folders and the middleware are searched in it. It must exist. |
+| `--public <path>` | `www` | Folder to serve. It must exist; the default one can be created later. |
+| `--fallback <path>` | `404.html` | Page for missing files, relative to the public folder. Its name is the [HTTP status](#the-fallback-file). |
+| `--cache <ms>` | `86400000` in `--prod`, `0` in `--dev` | How long browsers keep the static files: `0`, or a minute or more. HTML files are never cached. |
+
+#### HTTPS options
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--ssl` | off | Use [HTTPS](#https), with a generated certificate unless you give yours. |
+| `--no-ssl` | on | Use HTTP. |
+| `--cert <path>` | none | Your certificate. Requires `--ssl` and `--key`. |
+| `--key <path>` | none | Private key of your certificate. Requires `--ssl` and `--cert`. |
+
+#### Watcher options
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--watch <path>` | none | Another folder to watch. Required by the options below. |
+| `--watch-command <cmd>` | none | [Command to run](#watch-commands) at the start and when that folder changes. |
+| `--watch-command-timeout <ms>` | `5000` | Time without changes before running the command. |
+| `--watch-depth <number>` | `5` | Levels of folders to watch, from 1 to 25. |
+| `--watch-ignore <list>` | `node_modules` and dot files | [Patterns](#patterns) of the paths to ignore, compared with the full path. |
+| `--shell` | off | Run the command in a shell. Requires `--watch-command`. |
+
+#### Build ingestion options
+
+All of them require `--built`.
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--built-confirm-keywords <list>` | none | [Patterns](#patterns) of a successful build. |
+| `--built-error-keywords <list>` | `\bERROR\b, bundle generation failed` | [Patterns](#patterns) of a failed build. |
+| `--built-config <file>` | none | JSON file with the [rules](#choose-the-patterns). Repeatable. |
+| `--ingest-limit <bytes>` | `1048576` | Size of the output that is kept, from 1 KB to 10 MB. |
+
+#### Translation options
+
+All of them are for `--dev`. See [Translation files](#translation-files).
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--lang <path>` | `lang` | Folder of the translation files. It is created with the first one. |
+| `--no-lang` | off | Disable `POST /dx-lang`. |
+| `--lang-allow-from <ip-or-cidr>` | none | Accept only these addresses, for example `192.168.1.0/24`. Repeatable. It does not give network access by itself. |
+| `--lang-reject-proxy` | off | Reject requests that come through a proxy, also with network access. |
+
+#### Frontend options
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--frontend` | off | Add the [frontend patches](#frontend-patches). `--dev` only. |
+| `--frontend-fetch-timeout <ms>` | `30000` | Time to wait for the response of a `fetch`. Requires `--frontend`. |
+
+#### Information
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--help` | off | Print the options and exit. |
+| `--version` | off | Print the version and exit. |
+
+#### Paths
+
+Relative paths start in the current directory, like in any other command. Only `--fallback` starts in the public folder, and it must be inside it.
+
+#### Invalid values
+
+DX Server never serves another folder, port or certificate than the one you asked for:
+
+*   **It exits with code `1`** when an option does not exist, a port or an address is not valid, the folder of `--root` or `--public` or a certificate does not exist, or two options contradict each other (`--dev --prod`, `--ssl --no-ssl`, `--kill --no-kill`).
+*   **It prints a warning** when a number is not valid (and uses the default one), when the `--fallback` file does not exist (and answers with an empty `404`), and when an option has no effect with the others.
+
+#### Patterns
+
+`--built-confirm-keywords`, `--built-error-keywords` and `--watch-ignore` are comma-separated lists of regular expressions.
+
+*   Write them as text (`Failed to compile`) or between slashes with flags (`/FAIL/`, `/fatal: \d+/i`).
+*   In the build lists, text without slashes ignores case, and `/FAIL/` does not. In `--watch-ignore`, both are case-sensitive.
+*   A comma inside slashes, `{}`, `()` or `[]` belongs to the pattern. In any other place, write `\,`.
+*   The build lists accept the flags `d`, `i`, `m`, `s` and `u`. `--watch-ignore` ignores `g` and `y`, with a warning.
+*   A pattern that is not valid is searched as it is written, with a warning. In `--watch-ignore` it is the name of a file or folder.
+
+### Network access
+
+`--dev` listens only on your machine. To open it from a phone or another computer:
+
+```bash
+npx dx-server-js --network 0.0.0.0
+```
+
+Then use the address of your machine, for example `http://192.168.1.20:8080`. DX Server prints a warning, because everyone in that network can read your sources.
+
+#### Docker, WSL and virtual machines
+
+The browser is outside of the container, so the server must listen on the network of the container:
+
+```bash
+npx dx-server-js --network 0.0.0.0 --no-open
+```
+
+If another container calls it by its service name, add it: `--allow-host web`.
+
+#### Your own domain names
+
+`--dev` only answers when the `Host` of the request is one of these. Any other gets a `403`:
+
+*   `localhost` and `*.localhost`
+*   An IP address
+*   The name of your machine
+*   The names of `--allow-host`
+
+It stops a website from reading your server through a domain that points to your machine (DNS rebinding). If you use a tunnel, a reverse proxy or a name of `/etc/hosts`, add it:
+
+```bash
+npx dx-server-js --allow-host app.test --allow-host .example.com
+```
+
+#### Other origins (CORS)
+
+Without `--cors`, `--dev` only lets local pages read its responses: `localhost`, `127.0.0.1` and `[::1]` in any port, and pages of the same host name as the server. If your frontend is somewhere else, name it:
+
+```bash
+npx dx-server-js --cors "http://localhost:3000, https://app.test"
+```
+
+Those origins can send credentials (cookies, HTTP authentication). "Any origin", with `"*"` or by default in `--prod`, never can.
+
+### Ports and processes
+
+When the port is free, DX Server stops nothing. When it is busy:
+
+| | By default | With `--kill` | With `--no-kill` |
+| :--- | :--- | :--- | :--- |
+| `--dev` | Stops the previous `--dev` server of the same project, and its watch command. Otherwise it exits with code `1` and prints the process id. | Stops the process that listens on the port | Exits with code `1` |
+| `--prod` | Exits with code `1` | Stops the process that listens on the port | Exits with code `1` |
+
+> ⚠️ **Warning:** `--kill` stops whatever listens there: a database, a Docker container. It only stops that process, on that port and on an address that conflicts with yours.
+
+`localhost` can be `127.0.0.1` or `::1`, so a process that listens on any of them, or on every interface, counts as using the port. Windows and macOS would let two servers share it, and your browser could reach the wrong one.
+
+The process is found with `lsof` or `ss` on Linux and macOS, and with `netstat` on Windows. It is stopped with `SIGTERM` and then `SIGKILL`, or with `taskkill /F` on Windows.
+
+### Security headers
+
+DX Server sends the headers of [helmet](https://helmetjs.github.io/) in both modes. The one that you will notice is `Content-Security-Policy` (CSP), which decides what your page can load.
+
+| Your page wants to | `--dev` | `--prod` |
+| :--- | :--- | :--- |
+| Run an inline `<script>` | Allowed | **Blocked** |
+| Run a script of a CDN | **Blocked** | **Blocked** |
+| Use `eval` | **Blocked** | **Blocked** |
+| Use `onclick="..."` in the HTML | **Blocked** | **Blocked** |
+| Use inline styles | Allowed | Allowed |
+| Load a stylesheet of a CDN (Google Fonts) | **Blocked** | Allowed over HTTPS |
+| Load fonts of another site | Allowed over HTTPS | Allowed over HTTPS |
+| Show images of another site | **Blocked** | **Blocked** |
+| Show `data:` images | Allowed | Allowed |
+| Show `blob:` images | Allowed | **Blocked** |
+| Call an API of another origin | Allowed | **Blocked** |
+
+#### When something is blocked
+
+The console of the browser says `violates the following Content Security Policy directive`. You can:
+
+*   Move inline scripts to files, and serve the libraries from your public folder.
+*   [Proxy the API](#proxy-an-api), so it has the same origin.
+*   With Webpack, choose a `devtool` without `eval`, such as `source-map`.
+*   Use `--no-csp`, which removes this header and keeps the others.
+
+For your own policy, use `--no-csp` and set the header in your [middleware](#custom-middleware):
+
+```javascript
+const policy = "default-src 'self'; script-src 'self' https://cdn.example.com";
+
+module.exports = function(req, res, next){
+    res.setHeader('Content-Security-Policy', policy);
+    next();
+};
+```
+
+#### The complete policy
+
+| Directive | `--dev` | `--prod` |
+| :--- | :--- | :--- |
+| `default-src` | `'self'` | `'self'` |
+| `script-src` | `'self' 'unsafe-inline'` | `'self'` |
+| `script-src-attr` | `'none'` | `'none'` |
+| `style-src` | `'self' 'unsafe-inline'` | `'self' https: 'unsafe-inline'` |
+| `img-src` | `'self' data: blob:` | `'self' data:` |
+| `font-src` | `'self' https: data:` | `'self' https: data:` |
+| `connect-src` | `'self' *` | `'self'`, from `default-src` |
+| `object-src` | `'none'` | `'none'` |
+| `base-uri`, `form-action`, `frame-ancestors` | `'self'` | `'self'` |
+| `upgrade-insecure-requests` | With `--ssl` | With `--ssl` |
+
+#### The other headers
+
+They are sent in both modes, also with `--no-csp`:
+
+*   `Cross-Origin-Resource-Policy: same-origin`: other sites cannot embed your files with `<img>` or `<script>`.
+*   `Cross-Origin-Opener-Policy: same-origin`
+*   `X-Frame-Options: SAMEORIGIN`
+*   `X-Content-Type-Options: nosniff`
+*   `Referrer-Policy: no-referrer`
+*   `Origin-Agent-Cluster: ?1`
+
+`Strict-Transport-Security` is only sent with `--prod --ssl` and your own certificate.
+
+### Files and folders
+
+DX Server keeps its state in the `dx-server` folder of your project. Add it to `.gitignore`. You can delete it when the server is stopped, but then you have to trust a new `ca.crt`.
+
+| File | Content |
+| :--- | :--- |
+| `_buildStatus.tmp` | State of the build and its error: `{"state":"error","error":"..."}`. It is replaced in one step, so it is never read half-written. |
+| `_built.tmp` | State of the build as text (`compilation`, `built`, `error`), for other programs and previous versions. |
+| `_error.tmp` | Line of the last build error, for other programs and previous versions. |
+| `_built.tmp.stdout` | Last output of the piped build, without colors. It is the only one of the build files kept when the server stops. |
+| `_browserOpen.tmp` | A tab is open: the next start does not open another one. |
+| `_server-<port>.tmp` | Process id of the `--dev` server of that port. |
+| `self-signed-certificates/` | Generated certificate (`cert.crt`, `cert.key`) and its authority (`ca.crt`, `ca.key`). |
+
+`--prod` writes the build files only with `--built`, and the certificates only with `--ssl` without `--cert` and `--key`.
+
+This folder, your middleware and the files of `--cert` and `--key` are never served, even with `--public .` or through a symbolic link.
+
+### Troubleshooting
+
+#### The page does not reload
+
+*   **You do not use a bundler:** add `--no-bundler`. By default DX Server waits for `index.html` to change.
+*   **Your bundler does not rewrite `index.html`:** use [build ingestion](#build-ingestion).
+*   **You pipe the build and it stays in `error`:** with `--built-confirm-keywords`, only that text ends an error. Check that every successful build prints it.
+*   **The errors are not detected:** they may go to the standard error, which a pipe does not carry. [Join both outputs](#build-ingestion) with `2>&1`.
+*   **The page has no `/dx-client.js` script:** it is only added in `--dev`, to pages that DX Server serves.
+
+#### `Server PORT IN USE`
+
+Another program uses the port. Stop it, choose another one with `--port`, or [stop it with `--kill`](#ports-and-processes).
+
+#### `Server PORT requires elevated privileges`
+
+Ports below 1024 need privileges on some systems, and Windows reserves some ranges. Use another one, for example `--port 8080`.
+
+#### `Request rejected, untrusted "Host" header`
+
+The server answers `403` because you opened it with a name that it does not know. Add it with [`--allow-host`](#your-own-domain-names).
+
+#### It works in `--dev` and not in `--prod`
+
+It is almost always the [Content-Security-Policy](#security-headers): `--prod` blocks inline scripts and calls to other origins. The console of the browser tells which one.
+
+#### Another device cannot open it
+
+`--dev` only listens on your machine. Use [`--network 0.0.0.0`](#network-access), and check that the firewall allows the port.
+
+#### The browser says that the connection is not private
+
+The certificate is signed by an authority that your system does not know yet. [Trust `ca.crt`](#remove-the-browser-warning).
+
+#### The watch command does not start on Windows
+
+`npm`, `npx` and other `.cmd` scripts need a shell. Add `--shell`.
+
+#### `Cannot load the custom middleware`
+
+The file has an error, or it does not export a function. In a project with `"type": "module"`, use `export default` or [another extension](#es-modules).
+
+## Project
+
+### Contributing
+
+DX Server is plain JavaScript that Node.js runs as it is, without a build step. To check a change:
 
 ```bash
 npm install
@@ -324,14 +813,17 @@ npm run lint
 npm test
 ```
 
-The code lives in `lib/` (one module per subsystem: configuration, SSL, port, live-reload, ingestion, watcher, SPA routing...) and `bin/index.js` only starts it. The browser code is in real files (`lib/client/`, linted as ES5 browser code). Requiring the package has no side effects.
+*   `bin/index.js` only starts the program. The code is in `lib/`, with a module for each part: configuration, HTTPS, port, live reload, ingestion, watcher, routing.
+*   `lib/client/` is the code that runs in the browser. It is written in ES5, for old browsers.
+*   `test/` has unit tests and tests that start real servers on free ports. `DX_SERVER_BIN` runs them against another build of DX Server.
+*   `www/` is the documentation site. `node bin/index.js --no-bundler` opens it.
 
-The test suite (`test/`) uses the built-in Node.js test runner: unit tests of the modules (`test/unit/`) and tests that start real DX Server processes on free ports. Lint and tests run on every push and pull request (Linux, Windows and macOS, Node.js 22.22 and 24), and before publishing (`prepublishOnly`). Set `DX_SERVER_BIN` to run the same tests against another build (for example a previous version).
+**This file is the source of the documentation.** The pages of `www/docs/` are generated from it: after editing it, run `npm run docs` and commit the result. A test fails if you forget it.
 
----
+The tests run on Linux, Windows and macOS, with Node.js 22.22, 24 and 26, in each push and pull request.
 
-## License
+Security reports are private: see [SECURITY.md](SECURITY.md). The changes of each version are in [CHANGELOG.md](CHANGELOG.md).
 
-MIT License.
+#### License
 
-Copyright © 2026 [OKZGN](https://okzgn.com)
+[MIT](LICENSE). Copyright © 2026 [OKZGN](https://okzgn.com).

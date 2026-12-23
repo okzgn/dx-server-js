@@ -4,6 +4,7 @@ const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 
 const { browser, canConnect, lanIPv4, makeProject, startServer, stopServer, removeDir, request, runSafe } = require('./helpers');
@@ -58,6 +59,114 @@ describe('custom SSL certificates (--cert / --key)', function(){
     });
 });
 
+describe('HSTS', function(){
+    let root;
+    before(function(){ root = makeProject(); });
+    after(function(){ removeDir(root); });
+
+    it('is only sent with an own certificate, never with the self signed one', async function(){
+        const { cert } = await createCertificates();
+        fs.writeFileSync(path.join(root, 'cert.pem'), cert.cert);
+        fs.writeFileSync(path.join(root, 'key.pem'), cert.key);
+        for(const [args, expected] of [[[], undefined], [['--cert', 'cert.pem', '--key', 'key.pem'], 'string']]){
+            const server = await startServer(root, ['--prod', '--ssl'].concat(args));
+            try {
+                const header = (await request(server.port, { path: '/', headers: browser, secure: true })).headers['strict-transport-security'];
+                assert.equal(expected ? typeof header : header, expected, args.join(' '));
+            }
+            finally {
+                await stopServer(server);
+            }
+        }
+    });
+});
+
+describe('public dot folders', function(){
+    // The project itself is inside a dot folder.
+    let base;
+    let root;
+    before(function(){
+        base = fs.mkdtempSync(path.join(os.tmpdir(), 'dx-server-dot-'));
+        root = path.join(base, '.workspace', 'app');
+        const write = function(name, content){
+            const file = path.join(root, 'www', name);
+            fs.mkdirSync(path.dirname(file), { recursive: true });
+            fs.writeFileSync(file, content);
+        };
+        write('index.html', '<html><body>home</body></html>');
+        write('contact.html', '<html><body>contact</body></html>');
+        write('404.html', '<html><body>nothing here</body></html>');
+        write('.well-known/security.txt', 'Contact: mailto:security@example.com');
+        write('.well-known/acme-challenge/token', 'challenge');
+        write('.well-known/.private', 'secret');
+        write('.hidden/file.txt', 'secret');
+        write('.env', 'secret');
+    });
+    after(function(){ removeDir(base); });
+
+    it('serves ".well-known", the fallback of a project inside a dot folder and never caches HTML pages', async function(){
+        for(const mode of ['--prod', '--dev']){
+            const server = await startServer(root, [mode]);
+            try {
+                assert.equal((await request(server.port, { path: '/.well-known/security.txt' })).body, 'Contact: mailto:security@example.com', mode);
+                assert.equal((await request(server.port, { path: '/.well-known/acme-challenge/token', headers: browser })).body, 'challenge', mode);
+                for(const hidden of ['/.env', '/.hidden/file.txt', '/.well-known/.private', '/.WELL-KNOWN/.private', '/.well-known/..%2f.env']){
+                    const res = await request(server.port, { path: hidden });
+                    assert.notEqual(res.status, 200, mode + ' ' + hidden);
+                    assert.doesNotMatch(res.body, /secret/, mode + ' ' + hidden);
+                }
+
+                const missing = await request(server.port, { path: '/missing.png' });
+                assert.equal(missing.status, 404);
+                assert.match(missing.body, /nothing here/, mode);
+
+                if(mode === '--prod'){
+                    const page = await request(server.port, { path: '/contact.html', headers: browser });
+                    assert.match(page.body, /contact/);
+                    assert.equal(page.headers['cache-control'], 'no-cache');
+                }
+            }
+            finally {
+                await stopServer(server);
+            }
+        }
+    });
+});
+
+describe('linked public folders', function(){
+    it('serves a shared ".well-known" folder and a public folder linked after the start, never their hidden files', async function(){
+        const base = fs.mkdtempSync(path.join(os.tmpdir(), 'dx-server-link-'));
+        const root = path.join(base, 'site');
+        const shared = path.join(base, 'shared', '.well-known');
+        const output = path.join(root, '.output', 'public');
+        fs.mkdirSync(path.join(shared, '.git'), { recursive: true });
+        fs.mkdirSync(output, { recursive: true });
+        fs.writeFileSync(path.join(shared, 'token'), 'challenge');
+        fs.writeFileSync(path.join(shared, '.private'), 'secret');
+        fs.writeFileSync(path.join(shared, '.git', 'config'), 'secret');
+        fs.writeFileSync(path.join(output, 'app.js'), 'app');
+        fs.writeFileSync(path.join(output, '.env'), 'secret');
+        const server = await startServer(root, ['--prod']);
+        try {
+            // "junction" needs no privileges on Windows; other systems ignore it.
+            fs.symlinkSync(shared, path.join(output, '.well-known'), 'junction');
+            fs.symlinkSync(path.join(root, '.output'), path.join(output, 'up'), 'junction');
+            fs.symlinkSync(output, path.join(root, 'www'), 'junction');
+            assert.equal((await request(server.port, { path: '/app.js' })).body, 'app');
+            assert.equal((await request(server.port, { path: '/.well-known/token' })).body, 'challenge');
+            for(const hidden of ['/.env', '/.well-known/.private', '/.well-known/.git/config', '/up/public/.env']){
+                const res = await request(server.port, { path: hidden });
+                assert.equal(res.status, 404, hidden);
+                assert.doesNotMatch(res.body, /secret/, hidden);
+            }
+        }
+        finally {
+            await stopServer(server);
+            removeDir(base);
+        }
+    });
+});
+
 describe('protected files', function(){
     let root;
     let server;
@@ -101,10 +210,34 @@ describe('CORS of the internal endpoints', function(){
         }
     });
 
-    it('any origin is reflected without credentials by default', async function(){
-        const res = await request(server.port, { path: '/big.txt', headers: { Origin: 'http://other.example' } });
-        assert.equal(res.headers['access-control-allow-origin'], 'http://other.example');
-        assert.equal(res.headers['access-control-allow-credentials'], undefined);
+    it('--dev only lets local origins read its responses, without credentials', async function(){
+        const read = function(origin, method){ return request(server.port, { method: method, path: '/big.txt', headers: { Origin: origin, 'Access-Control-Request-Method': 'DELETE' } }); };
+
+        for(const origin of ['http://localhost:3000', 'http://app.localhost', 'http://127.0.0.1:5173', 'http://[::1]:5173']){
+            const res = await read(origin);
+            assert.equal(res.headers['access-control-allow-origin'], origin, origin);
+            assert.equal(res.headers['access-control-allow-credentials'], undefined, origin);
+        }
+        // "null" is the origin of sandboxed frames, which any site can create.
+        for(const origin of ['http://other.example', 'http://localhost.evil.example', 'null']){
+            for(const method of ['GET', 'OPTIONS']){
+                const res = await read(origin, method);
+                assert.equal(res.headers['access-control-allow-origin'], undefined, method + ' ' + origin);
+                assert.match(res.headers.vary, /Origin/);
+            }
+        }
+    });
+
+    it('--prod reflects any origin without credentials', async function(){
+        const prod = await startServer(root, ['--prod']);
+        try {
+            const res = await request(prod.port, { path: '/big.txt', headers: { Origin: 'http://other.example' } });
+            assert.equal(res.headers['access-control-allow-origin'], 'http://other.example');
+            assert.equal(res.headers['access-control-allow-credentials'], undefined);
+        }
+        finally {
+            await stopServer(prod);
+        }
     });
 
     it('"--cors *" never allows credentials, an explicit list does', async function(){
@@ -120,6 +253,60 @@ describe('CORS of the internal endpoints', function(){
         finally {
             await stopServer(any);
             await stopServer(list);
+        }
+    });
+});
+
+describe('"Host" header (DNS rebinding)', function(){
+    let root;
+    before(function(){ root = makeProject(); });
+    after(function(){ removeDir(root); });
+
+    const get = function(server, host, route){ return request(server.port, { path: route || '/big.txt', headers: Object.assign({ Host: host }, browser) }); };
+
+    it('--dev rejects names of other sites in every route', async function(){
+        const server = await startServer(root, ['--dev']);
+        try {
+            for(const route of ['/', '/big.txt', '/dx-client.js', '/dx-update']){
+                const res = await get(server, 'evil.example:' + server.port, route);
+                assert.equal(res.status, 403, route);
+                assert.doesNotMatch(res.body, /home|lorem|dxToken/, route);
+            }
+            for(const host of ['localhost', 'app.localhost:8080', '127.0.0.1:' + server.port, '[::1]', '192.168.1.20', os.hostname()]){
+                assert.equal((await get(server, host)).status, 200, host);
+            }
+            assert.match(server.output(), /--allow-host evil\.example/);
+        }
+        finally {
+            await stopServer(server);
+        }
+    });
+
+    it('"--allow-host" accepts a name, or a domain and its subdomains', async function(){
+        const server = await startServer(root, ['--dev', '--allow-host', 'web', '--allow-host', '.app.test']);
+        try {
+            for(const [host, status] of [['web:8080', 200], ['app.test', 200], ['a.b.app.test', 200], ['notapp.test', 403], ['web.evil.example', 403]]){
+                assert.equal((await get(server, host)).status, status, host);
+            }
+        }
+        finally {
+            await stopServer(server);
+        }
+    });
+
+    it('an "--allow-host" that is not a host name exits with 1', async function(){
+        const result = await runSafe(root, ['--allow-host', 'http://app.test']);
+        assert.equal(result.status, 1, result.stdout + result.stderr);
+        assert.match(result.stderr, /Invalid "--allow-host"/);
+    });
+
+    it('--prod accepts any name', async function(){
+        const server = await startServer(root, ['--prod']);
+        try {
+            assert.equal((await get(server, 'shop.example')).status, 200);
+        }
+        finally {
+            await stopServer(server);
         }
     });
 });
@@ -187,6 +374,45 @@ describe('/dx-lang', function(){
         fs.writeFileSync(file, JSON.stringify({ a: '1' }, null, 4) + '\n');
         assert.equal((await post(server.port, { dir: 'en', code: 'pretty', keys: { a: '1', b: '2' } })).status, 200);
         assert.equal(fs.readFileSync(file, 'utf8'), JSON.stringify({ a: '1', b: '2' }, null, 4) + '\n');
+    });
+
+    it('never removes keys, at any depth', async function(){
+        const file = path.join(root, 'lang', 'en', 'nested.json');
+        const original = JSON.stringify({ home: { title: 'Hi', links: ['a', 'b'] }, bye: 'Bye' });
+        fs.writeFileSync(file, original);
+
+        for(const keys of [
+            { home: {}, bye: 'Bye' },
+            { home: 'Hi', bye: 'Bye' },
+            { home: { title: 'Hi' }, bye: 'Bye' },
+            { home: { title: 'Hi', links: ['a'] }, bye: 'Bye' },
+            { home: { title: 'Hi', links: { 0: 'a', 1: 'b' } }, bye: 'Bye' }
+        ]){
+            const res = await post(server.port, { dir: 'en', code: 'nested', keys });
+            assert.equal(res.status, 400, JSON.stringify(keys));
+            assert.equal(fs.readFileSync(file, 'utf8'), original);
+        }
+        assert.match(server.output(), /Missing keys: 2 \(home\.title, home\.links\)/);
+
+        // Editing and adding keys, also turning a text into a group of keys.
+        const edited = { home: { title: 'Hello', links: ['a', 'b', 'c'], extra: 'x' }, bye: { short: 'Bye' } };
+        assert.equal((await post(server.port, { dir: 'en', code: 'nested', keys: edited })).status, 200);
+        assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), edited);
+    });
+
+    it('accepts a file that starts with a byte order mark, and keeps it', async function(){
+        const file = path.join(root, 'lang', 'en', 'bom.json');
+        fs.writeFileSync(file, '\uFEFF{\n  "a": "1"\n}\n');
+        assert.equal((await post(server.port, { dir: 'en', code: 'bom', keys: { a: '1', b: '2' } })).status, 200);
+        assert.equal(fs.readFileSync(file, 'utf8'), '\uFEFF{\n  "a": "1",\n  "b": "2"\n}\n');
+    });
+
+    it('rejects paths as "dir" or "code" instead of saving in another folder', async function(){
+        for(const [dir, code] of [['es/admin', 'menu'], ['es\\admin', 'menu'], ['en', 'a/menu'], ['../en', 'menu']]){
+            assert.equal((await post(server.port, { dir, code, keys: { a: '1' } })).status, 400, dir + ' ' + code);
+        }
+        for(const folder of ['admin', 'es', 'a']){ assert.equal(fs.existsSync(path.join(root, 'lang', folder)), false, folder); }
+        assert.equal(fs.existsSync(path.join(root, 'lang', 'en', 'menu.json')), false);
     });
 
     it('new files are written with 2 spaces and a final new line', async function(){

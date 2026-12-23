@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<!-- Generated from README.md: edit that file and run "npm run docs". -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Routing and fallback · DX Server</title>
+<meta name="description" content="A request for a page and a request for a file are different things, and DX Server tells them apart by the path and the Accept header.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DX Server">
+<meta property="og:title" content="Routing and fallback · DX Server">
+<meta property="og:description" content="A request for a page and a request for a file are different things, and DX Server tells them apart by the path and the Accept header.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ebebeb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../site.css">
+<script src="../../site.js"></script>
+</head>
+<body class="docs">
+<a class="skip" href="#content">Skip to the content</a>
+<header class="top" data-root="../../">
+<a class="brand" href="../../"><svg viewBox="0 0 28 24" width="28" height="24" aria-hidden="true"><path class="tone-1" d="M0 0h7v24H0z"/><path class="tone-2" d="M7 0h7v24H7z"/><path class="tone-3" d="M14 1.4A12 12 0 0 1 21 7v10a12 12 0 0 1-7 5.6z"/><path class="tone-4" d="M21 7a12 12 0 0 1 0 10z"/></svg>DX Server</a>
+<nav aria-label="Main">
+<a href="../../docs/" aria-current="true">Docs</a>
+<a href="../../docs/command-line/">Command line</a>
+<a class="wide" href="https://github.com/okzgn/dx-server-js">GitHub</a>
+</nav>
+</header>
+<div class="bar"><button type="button" popovertarget="pages">Menu</button><span>Guides</span></div>
+<div class="columns">
+<nav id="pages" class="pages" aria-label="Documentation" popover>
+<button type="button" class="close" popovertarget="pages" popovertargetaction="hide">Close</button>
+<p>Getting started</p>
+<ul>
+<li><a href="../">Quick start</a></li>
+<li><a href="../choose-a-setup/">Choose a setup</a></li>
+<li><a href="../development-and-production/">Development and production</a></li>
+</ul>
+<p>Guides</p>
+<ul>
+<li><a href="../live-reload/">Live reload</a></li>
+<li><a href="../build-ingestion/">Build ingestion</a></li>
+<li><a href="../watch-commands/">Watch commands</a></li>
+<li><a href="#content" aria-current="page">Routing and fallback</a><ul class="here">
+<li><a href="#the-fallback-file">The fallback file</a></li>
+</ul></li>
+<li><a href="../custom-middleware/">Custom middleware</a></li>
+<li><a href="../https/">HTTPS</a></li>
+<li><a href="../translation-files/">Translation files</a></li>
+<li><a href="../frontend-patches/">Frontend patches</a></li>
+</ul>
+<p>Reference</p>
+<ul>
+<li><a href="../command-line/">Command line</a></li>
+<li><a href="../network-access/">Network access</a></li>
+<li><a href="../ports-and-processes/">Ports and processes</a></li>
+<li><a href="../security-headers/">Security headers</a></li>
+<li><a href="../files-and-folders/">Files and folders</a></li>
+<li><a href="../troubleshooting/">Troubleshooting</a></li>
+</ul>
+<p>Project</p>
+<ul>
+<li><a href="../contributing/">Contributing</a></li>
+</ul>
+<p class="version">Version 3.1.0</p>
+</nav>
+<main id="content" tabindex="-1">
+<article>
+<h1>Routing and fallback</h1>
+<p>A request for a page and a request for a file are different things, and DX Server tells them apart by the path and the <code>Accept</code> header.</p>
+<table role="table">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Request</th><th scope="col" role="columnheader">Response</th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row"><th scope="row" role="rowheader">A file that exists</th><td role="cell" data-label="Response">The file</td></tr>
+<tr role="row"><th scope="row" role="rowheader">A folder with its own <code>index.html</code> (<code>/about/</code>)</th><td role="cell" data-label="Response">That page; <code>/about</code> redirects to <code>/about/</code></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Any other page that the browser navigates to (<code>/users/42</code>, <code>/users/jane.doe</code>)</th><td role="cell" data-label="Response"><code>index.html</code>, so your router handles the path</td></tr>
+<tr role="row"><th scope="row" role="rowheader">A missing file (<code>/app.js</code>, <code>/logo.png</code>)</th><td role="cell" data-label="Response">The fallback file</td></tr>
+<tr role="row"><th scope="row" role="rowheader">A <code>fetch</code> to a path that does not exist, or another method (<code>POST</code>) that nothing handles</th><td role="cell" data-label="Response">The fallback file</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Dot files and dot folders (<code>/.git/config</code>)</th><td role="cell" data-label="Response">The fallback file: they are never served, except <code>.well-known/</code></td></tr>
+</tbody>
+</table>
+<p>A navigation is a <code>GET</code> or <code>HEAD</code> that accepts <code>text/html</code>. A path with the extension of a known type of file (scripts, styles, images, fonts, media, documents, archives) is always a file.</p>
+<p><code>index.html</code> is kept in memory and read again when it changes.</p>
+<h2 id="the-fallback-file"><a class="self" href="#the-fallback-file">The fallback file</a></h2>
+<p>The fallback is <code>404.html</code> of the public folder, if it exists. <a class="option" href="../command-line/#fallback"><code>--fallback</code></a> chooses another file of that folder, and <strong>the name of the file is the HTTP status</strong>:</p>
+<pre class="terminal" tabindex="0"><code><span>npx</span> <span>dx-server-js</span> <span>--prod</span> <span>--fallback</span> <span>403.html</span></code></pre>
+<ul>
+<li><code>404.html</code> answers <code class="phrase"><span>404</span> <span>Not</span> <span>Found</span></code>.</li>
+<li><code>403.html</code> answers <code class="phrase"><span>403</span> <span>Forbidden</span></code>.</li>
+<li><code>200.html</code> answers <code class="phrase"><span>200</span> <span>OK</span></code>.</li>
+</ul>
+<p>A name that is not a status, and the statuses that cannot have a body (<code>204</code>, <code>205</code> and <code>304</code>), answer <code>404</code>. Without a fallback file, the response is an empty <code>404</code>.</p>
+</article>
+<p class="edit">Is something wrong or missing? <a href="https://github.com/okzgn/dx-server-js/edit/main/README.md">Edit this page</a></p>
+<nav class="steps" aria-label="Previous and next page">
+<a class="previous" href="../watch-commands/"><span>Previous</span>Watch commands</a>
+<a class="next" href="../custom-middleware/"><span>Next</span>Custom middleware</a>
+</nav>
+</main>
+<div class="sections">
+<nav aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#the-fallback-file">The fallback file</a></li>
+</ul>
+</nav>
+</div>
+</div>
+<footer class="bottom">
+<div class="wedge" aria-hidden="true"></div>
+<p>MIT License. Copyright © 2026 <a href="https://okzgn.com">OKZGN</a></p>
+<nav aria-label="Project">
+<a href="../../docs/">Docs</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/CHANGELOG.md">Changelog</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/SECURITY.md">Security</a>
+<a href="https://www.npmjs.com/package/dx-server-js">npm</a>
+<a href="https://github.com/okzgn/dx-server-js/issues">Issues</a>
+</nav>
+</footer>
+</body>
+</html>

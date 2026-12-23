@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28">
+<style>.a{fill:#0b0b0b}.b{fill:#474747}.c{fill:#818181}.d{fill:#bababa}@media (prefers-color-scheme:dark){.a{fill:#fafafa}.b{fill:#bababa}.c{fill:#818181}.d{fill:#474747}}</style>
+<path class="a" d="M0 2h7v24H0z"/>
+<path class="b" d="M7 2h7v24H7z"/>
+<path class="c" d="M14 3.4A12 12 0 0 1 21 9v10a12 12 0 0 1-7 5.6z"/>
+<path class="d" d="M21 9a12 12 0 0 1 0 10z"/>
+</svg>
