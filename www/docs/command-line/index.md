@@ -1,4 +1,4 @@
-# DX Server 3.1.0: Command line
+# DX Server 3.1.1: Command line
 
 Every setting is an option of the command: there is no configuration file. A value can follow a space or an equals sign: `--port 3000` or `--port=3000`.
 

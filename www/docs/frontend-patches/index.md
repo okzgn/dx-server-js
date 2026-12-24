@@ -1,3 +1,3 @@
-# DX Server 3.1.0: Frontend patches
+# DX Server 3.1.1: Frontend patches
 
 

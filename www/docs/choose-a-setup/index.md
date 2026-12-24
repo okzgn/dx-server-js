@@ -1,4 +1,4 @@
-# DX Server 3.1.0: Choose a setup
+# DX Server 3.1.1: Choose a setup
 
 The only thing to decide is how DX Server knows that it has to reload the page.
 

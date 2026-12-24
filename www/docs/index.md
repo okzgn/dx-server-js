@@ -1,4 +1,4 @@
-# DX Server 3.1.0: Quick start
+# DX Server 3.1.1: Quick start
 
 From an empty folder to a page that reloads when you save it, in four steps. You need Node.js 22.22.0 or higher.
 

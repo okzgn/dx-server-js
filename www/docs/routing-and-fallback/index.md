@@ -1,4 +1,4 @@
-# DX Server 3.1.0: Routing and fallback
+# DX Server 3.1.1: Routing and fallback
 
 A request for a page and a request for a file are different things, and DX Server tells them apart by the path and the `Accept` header.
 

@@ -1,4 +1,4 @@
-# DX Server 3.1.0: Live reload
+# DX Server 3.1.1: Live reload
 
 In `--dev`, DX Server adds a small script at the beginning of the `<head>` of every HTML page. The script keeps a connection open (Server-Sent Events) and reloads the page when the server says so. Your files are not modified.
 

@@ -1,4 +1,4 @@
-# DX Server 3.1.0: Ports and processes
+# DX Server 3.1.1: Ports and processes
 
 When the port is free, DX Server stops nothing. When it is busy:
 

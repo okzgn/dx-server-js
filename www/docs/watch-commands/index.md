@@ -1,4 +1,4 @@
-# DX Server 3.1.0: Watch commands
+# DX Server 3.1.1: Watch commands
 
 Run a command when the files of a folder change:
 

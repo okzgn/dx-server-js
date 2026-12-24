@@ -1,4 +1,4 @@
-# DX Server 3.1.0: Network access
+# DX Server 3.1.1: Network access
 
 `--dev` listens only on your machine. To open it from a phone or another computer:
 

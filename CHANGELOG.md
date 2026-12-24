@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.1.1
+
+The program does not change: its code is the same as in 3.1.0.
+
+### Changed
+- New design of the documentation site (`www/`).
+
+### Fixed
+- The tests could fail on a slow or busy computer, and `npm test` did not end when a server took too long to start.
+
 ## 3.1.0
 
 Changes marked **Breaking** alter documented behaviour.

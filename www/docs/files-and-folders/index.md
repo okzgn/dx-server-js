@@ -1,4 +1,4 @@
-# DX Server 3.1.0: Files and folders
+# DX Server 3.1.1: Files and folders
 
 DX Server keeps its state in the `dx-server` folder of your project. Add it to `.gitignore`. You can delete it when the server is stopped, but then you have to trust a new `ca.crt`.
 
