@@ -7,14 +7,17 @@ const fs = require('node:fs');
 const net = require('node:net');
 const path = require('node:path');
 
-const { bin, makeProject, startServer, stopServer, removeDir, waitFor } = require('./helpers');
+const { isPortInUse } = require('../lib/port');
+const { longWait, makeProject, startServer, stopServer, removeDir, run, waitFor } = require('./helpers');
 
 // The processes listening on a port are found with "netstat" (Windows), "lsof" or "ss".
 const toolAvailable = process.platform === 'win32' || ['lsof', 'ss'].some(function(tool){
     return !spawnSync(tool, ['-v'], { stdio: 'ignore' }).error;
 });
 
-function isFree(port){
+// Nobody listens on the port on any of the addresses of this machine: these tests stop the programs that use it.
+async function isFree(port){
+    if(await isPortInUse(port, '127.0.0.1')){ return false; }
     return new Promise(function(resolve){
         const probe = net.createServer();
         probe.once('error', function(){ resolve(false); });
@@ -83,7 +86,7 @@ describe('freeing the port', function(){
         try {
             server = await startServer(root, ['--prod', '--kill'], { kill: true, port: port });
             assert.match(server.output(), /Ending process on port/);
-            assert.ok(await waitFor(function(){ return victim.exitCode !== null || victim.signalCode !== null; }, 5000), 'the process of the port was not stopped');
+            assert.ok(await waitFor(function(){ return victim.exitCode !== null || victim.signalCode !== null; }), 'the process of the port was not stopped');
             assert.equal(decoy.exitCode, null, 'a process of another port (same prefix) was stopped');
             assert.equal(decoy.signalCode, null, 'a process of another port (same prefix) was stopped');
         }
@@ -117,19 +120,23 @@ describe('freeing the port', function(){
             const pidFile = path.join(root, 'watch.pid');
             fs.rmSync(pidFile, { force: true });
             fs.mkdirSync(path.join(root, 'src'), { recursive: true });
-            fs.writeFileSync(path.join(root, 'wait.js'), 'require("fs").writeFileSync("watch.pid", String(process.pid)); setTimeout(function(){}, 60000);');
+            fs.writeFileSync(path.join(root, 'wait.js'), 'require("fs").writeFileSync("watch.pid", String(process.pid)); ' + longWait);
 
             // With "--shell" the command is a grandchild of the server: it survives if only the server is stopped on Windows.
             const first = await startServer(root, ['--dev', '--watch', path.join(root, 'src'), '--watch-command', 'node wait.js', '--shell', '--watch-command-timeout', '100'], { kill: true, port: port });
-            let second, command;
+            let second;
+            let command = 0;
             try {
-                assert.ok(await waitFor(function(){ return read(record) === String(first.child.pid) && read(pidFile); }, 5000), 'no record of the server, or no watch command');
-                command = Number(read(pidFile));
+                assert.ok(await waitFor(function(){
+                    command = Number(read(pidFile));
+                    return command && read(record) === String(first.child.pid);
+                }), 'no record of the server, or no watch command');
                 second = await startServer(root, ['--dev'].concat(extra), { kill: true, port: port });
                 assert.match(second.output(), /Ending process on port/);
-                assert.ok(await waitFor(function(){ return first.child.exitCode !== null || first.child.signalCode !== null; }, 5000), 'the previous server is still running');
-                assert.ok(await waitFor(function(){ return !alive(command); }, 5000), 'the watch command of the previous server is still running');
-                assert.ok(await waitFor(function(){ return read(record) === String(second.child.pid); }, 5000), 'the record is not the one of the new server');
+                assert.ok(await waitFor(function(){ return first.child.exitCode !== null || first.child.signalCode !== null; }), 'the previous server is still running');
+                assert.ok(await waitFor(function(){ return !alive(command); }), 'the watch command of the previous server is still running');
+                command = 0; // From now on another program can have that number.
+                assert.ok(await waitFor(function(){ return read(record) === String(second.child.pid); }), 'the record is not the one of the new server');
             }
             finally {
                 await stopServer(second);
@@ -145,7 +152,7 @@ describe('freeing the port', function(){
         const script = path.join(root, 'owner.js');
         fs.writeFileSync(script, [
             'const { spawn } = require("child_process");',
-            'const child = spawn(process.execPath, ["-e", "setTimeout(function(){}, 60000)"], { stdio: "ignore", detached: true });',
+            'const child = spawn(process.execPath, ["-e", ' + JSON.stringify(longWait) + '], { stdio: "ignore", detached: true });',
             'require("fs").writeFileSync(' + JSON.stringify(pidFile) + ', String(child.pid));',
             'require("net").createServer().listen(' + port + ', "127.0.0.1", function(){ console.log("ready"); });'
         ].join('\n'));
@@ -155,7 +162,7 @@ describe('freeing the port', function(){
         let server;
         try {
             server = await startServer(root, ['--dev', '--kill'], { kill: true, port: port });
-            assert.ok(await waitFor(function(){ return !alive(owner.pid); }, 5000), 'the process of the port was not stopped');
+            assert.ok(await waitFor(function(){ return !alive(owner.pid); }), 'the process of the port was not stopped');
             assert.equal(alive(child), true, 'a child of the process of the port was stopped');
         }
         finally {
@@ -178,7 +185,7 @@ describe('freeing the port', function(){
 
                 // With "--kill", that process is stopped.
                 server = await startServer(root, ['--dev', '--kill'], { kill: true, port: port });
-                assert.ok(await waitFor(function(){ return other.exitCode !== null || other.signalCode !== null; }, 5000), 'the process of the port was not stopped');
+                assert.ok(await waitFor(function(){ return other.exitCode !== null || other.signalCode !== null; }), 'the process of the port was not stopped');
             }
             finally {
                 await stopServer(server);
@@ -193,7 +200,7 @@ describe('freeing the port', function(){
         try {
             fs.writeFileSync(path.join(root, 'bad.crt'), 'not a certificate');
             fs.writeFileSync(path.join(root, 'bad.key'), 'not a key');
-            const result = spawnSync(process.execPath, [bin, '--port', String(port), '--ssl', '--cert', 'bad.crt', '--key', 'bad.key', '--no-open', '--network', '127.0.0.1'], { cwd: root, encoding: 'utf8', timeout: 15000 });
+            const result = run(root, ['--port', String(port), '--ssl', '--cert', 'bad.crt', '--key', 'bad.key', '--no-open', '--network', '127.0.0.1']);
             assert.equal(result.status, 1, result.stdout + result.stderr);
             assert.equal(victim.exitCode, null, 'the process on the port was stopped before TLS validation');
             assert.equal(victim.signalCode, null, 'the process on the port was stopped before TLS validation');

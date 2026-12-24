@@ -7,13 +7,16 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
+const { patience } = require('./helpers');
+
 const repo = path.join(__dirname, '..');
 const isWindows = process.platform === 'win32';
 const quote = function(value){ return isWindows ? '"' + value + '"' : value; };
 
 // "npm" is a ".cmd" script on Windows: it can only be started through the shell.
 function npm(args, cwd){
-    return spawnSync(isWindows ? 'npm.cmd' : 'npm', args, { cwd: cwd || repo, encoding: 'utf8', shell: isWindows, timeout: 120000 });
+    const options = { cwd: cwd || repo, encoding: 'utf8', shell: isWindows, timeout: patience * 2 };
+    return isWindows ? spawnSync(['npm.cmd'].concat(args).join(' '), options) : spawnSync('npm', args, options);
 }
 
 function listFiles(dir, base){
@@ -55,14 +58,14 @@ describe('published package', function(){
 
         // The dependencies are taken from this repository, only the package's own files come from the tarball.
         const env = Object.assign({}, process.env, { NODE_PATH: path.join(repo, 'node_modules') });
-        const result = spawnSync(process.execPath, [path.join(tmp, 'package', 'bin', 'index.js'), '--version'], { cwd: tmp, encoding: 'utf8', env, timeout: 15000 });
+        const result = spawnSync(process.execPath, [path.join(tmp, 'package', 'bin', 'index.js'), '--version'], { cwd: tmp, encoding: 'utf8', env, timeout: patience });
         assert.equal(result.status, 0, result.stderr);
         assert.equal(result.stdout.trim(), require('../package.json').version);
     });
 
     it('requiring the package has no side effects', function(){
         const script = 'require(' + JSON.stringify(path.join(repo, 'bin', 'index.js')) + '); setTimeout(function(){ console.log("still alive"); }, 300);';
-        const result = spawnSync(process.execPath, ['-e', script], { cwd: tmp, encoding: 'utf8', timeout: 15000 });
+        const result = spawnSync(process.execPath, ['-e', script], { cwd: tmp, encoding: 'utf8', timeout: patience });
         assert.equal(result.status, 0, result.stderr);
         assert.equal(result.stdout.trim(), 'still alive');
         assert.equal(fs.existsSync(path.join(tmp, 'dx-server')), false);

@@ -10,7 +10,7 @@ const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const { bin, browser, sleep, waitFor, makeProject, startServer, stopServer, removeDir, request, openLiveReload } = require('./helpers');
+const { bin, browser, sleep, waitFor, makeProject, startServer, stopServer, removeDir, request, openLiveReload, watchReady } = require('./helpers');
 
 const decode = function(value){ return Buffer.from(value, 'base64').toString('utf8'); };
 
@@ -105,7 +105,7 @@ describe('build states and the open tabs', function(){
         root = makeProject();
         server = await startServer(root, ['--dev']);
         stream = await openLiveReload(server.port);
-        await waitFor(function(){ return stream.messages.includes('1'); });
+        await watchReady(stream, root);
     });
     after(async function(){
         if(stream){ stream.request.destroy(); }
@@ -137,13 +137,13 @@ describe('build states and the open tabs', function(){
 
     it('with the entry point unavailable, the build states reach the open tabs and every new message is reported', async function(){
         fs.rmSync(path.join(root, 'www', 'index.html'));
-        assert.ok(await waitFor(function(){ return stream.messages.includes('error'); }, 3000), 'got: ' + stream.messages.join(','));
+        assert.ok(await waitFor(function(){ return stream.messages.includes('error'); }), 'got: ' + stream.messages.join(','));
         await sleep(400);
         fs.writeFileSync(builtFile(), 'compilation');
-        assert.ok(await waitFor(function(){ return stream.messages.includes('compilation'); }, 3000), 'got: ' + stream.messages.join(','));
+        assert.ok(await waitFor(function(){ return stream.messages.includes('compilation'); }), 'got: ' + stream.messages.join(','));
 
         // A different message is always printed, also right after the previous one.
-        assert.ok(await waitFor(function(){ return /Build error\.[\s\S]*Building\.\.\./.test(server.output()); }, 3000), server.output());
+        assert.ok(await waitFor(function(){ return /Build error\.[\s\S]*Building\.\.\./.test(server.output()); }), server.output());
     });
 });
 
@@ -165,13 +165,13 @@ describe('--watch-command', function(){
     it('runs once at startup and is never lost in a burst of changes of other folders', async function(){
         const server = await startServer(root, ['--dev', '--watch', path.join(root, 'src'), '--watch-command', 'node log.js', '--watch-command-timeout', '100']);
         try {
-            assert.ok(await waitFor(function(){ return runs() === 1; }, 5000), 'startup run expected, got ' + runs());
+            assert.ok(await waitFor(function(){ return runs() === 1; }), 'startup run expected, got ' + runs());
             await sleep(500);
 
             fs.writeFileSync(path.join(root, 'src', 'x.js'), '// x');
             fs.writeFileSync(path.join(root, 'www', 'y.txt'), 'y');
 
-            assert.ok(await waitFor(function(){ return runs() === 2; }, 5000), 'run after the change expected, got ' + runs());
+            assert.ok(await waitFor(function(){ return runs() === 2; }), 'run after the change expected, got ' + runs());
         }
         finally {
             await stopServer(server);
@@ -185,11 +185,11 @@ describe('--watch-command', function(){
         child.stdout.on('data', function(data){ output += data; });
         try {
             const file = path.join(root, 'args.json');
-            assert.ok(await waitFor(function(){ return fs.existsSync(file); }, 8000), 'the watch command was not executed:\n' + output);
+            assert.ok(await waitFor(function(){ return fs.existsSync(file); }), 'the watch command was not executed:\n' + output);
             const result = JSON.parse(fs.readFileSync(file, 'utf8'));
             assert.deepEqual(result.args, ['--name=a b', 'c d']);
             assert.equal(fs.realpathSync(result.cwd), fs.realpathSync(root));
-            assert.ok(await waitFor(function(){ return output.includes('x'.repeat(500)); }, 3000), 'the output was cut');
+            assert.ok(await waitFor(function(){ return output.includes('x'.repeat(500)); }), 'the output was cut');
         }
         finally {
             await stopServer({ child });

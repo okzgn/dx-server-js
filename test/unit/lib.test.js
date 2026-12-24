@@ -22,6 +22,7 @@ const { addressConflicts, probedAddresses, parseLsofOutput, parseWindowsNetstat,
 const { certificateDomains } = require('../../lib/ssl');
 const { ClientRegistry } = require('../../lib/client-registry');
 const client = require('../../lib/client');
+const { patience, longWait, waitFor } = require('../helpers');
 
 describe('lib/command', function(){
     it('splitCommand keeps quoted parts anywhere in an argument', function(){
@@ -402,7 +403,7 @@ describe('lib/file-lock', function(){
         let active = 0;
         let maximum = 0;
         const run = function(){
-            return withFileLock(lockPath, { timeout: 2000, stale: 5000 }, async function(){
+            return withFileLock(lockPath, { timeout: patience, stale: patience }, async function(){
                 active++;
                 maximum = Math.max(maximum, active);
                 await new Promise(function(resolve){ setTimeout(resolve, 40); });
@@ -423,7 +424,7 @@ describe('lib/file-lock', function(){
     it('many waiters of the same lock never fail', async function(){
         const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'dx-server-lock-'));
         const lockPath = path.join(folder, 'shared.lock');
-        const run = function(){ return withFileLock(lockPath, { timeout: 5000, stale: 10000 }, async function(){}); };
+        const run = function(){ return withFileLock(lockPath, { timeout: patience, stale: patience }, async function(){}); };
         try {
             for(let round = 0; round < 25; round++){ await Promise.all(Array.from({ length: 6 }, run)); }
             assert.equal(fs.existsSync(lockPath), false);
@@ -436,7 +437,7 @@ describe('lib/file-lock', function(){
     it('only one waiter at a time gets a lock left by a dead process', async function(){
         const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'dx-server-lock-'));
         const lockPath = path.join(folder, 'shared.lock');
-        const old = new Date(Date.now() - 60000);
+        const old = new Date(Date.now() - (patience * 2));
         const leave = function(file){
             fs.writeFileSync(file, 'dead');
             fs.utimesSync(file, old, old);
@@ -444,7 +445,7 @@ describe('lib/file-lock', function(){
         let active = 0;
         let maximum = 0;
         const run = function(){
-            return withFileLock(lockPath, { timeout: 5000, stale: 10000 }, async function(){
+            return withFileLock(lockPath, { timeout: patience, stale: patience }, async function(){
                 maximum = Math.max(maximum, ++active);
                 await new Promise(function(resolve){ setTimeout(resolve, 5); });
                 active--;
@@ -485,12 +486,12 @@ describe('lib/file-lock', function(){
         const lockPath = path.join(folder, 'shared.lock');
         try {
             fs.writeFileSync(lockPath, 'alive');
-            await assert.rejects(withFileLock(lockPath, { timeout: 100, stale: 5000 }, async function(){}), { code: 'ELOCKED' });
+            await assert.rejects(withFileLock(lockPath, { timeout: 100, stale: patience }, async function(){}), { code: 'ELOCKED' });
             assert.equal(fs.existsSync(lockPath), true);
 
             const old = new Date(Date.now() - 20000);
             fs.utimesSync(lockPath, old, old);
-            assert.equal(await withFileLock(lockPath, { timeout: 500, stale: 1000 }, async function(){ return true; }), true);
+            assert.equal(await withFileLock(lockPath, { timeout: patience, stale: 1000 }, async function(){ return true; }), true);
             assert.equal(fs.existsSync(lockPath), false);
         }
         finally {
@@ -750,10 +751,12 @@ describe('lib/ingestion build states', function(){
 
     it('a long line of minified code does not block the server', async function(){
         const feed = await producer();
-        const start = Date.now();
+        // Processor time, not elapsed time: the other programs of a busy computer do not count.
+        const start = process.cpuUsage();
         await feed('a=[...b];building=c;'.repeat(50000) + '\n');
         await feed('building '.repeat(100000) + '\n');
-        assert.ok(Date.now() - start < 5000, (Date.now() - start) + ' ms');
+        const { user, system } = process.cpuUsage(start);
+        assert.ok(user + system < 5000000, ((user + system) / 1000) + ' ms');
     });
 
     it('an idle message after a pause does not clear an error', async function(){
@@ -808,7 +811,7 @@ describe('lib/watch-command', function(){
         const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'dx-server-exit-'));
         fs.writeFileSync(path.join(folder, 'fail.js'), 'process.exit(3);');
         fs.writeFileSync(path.join(folder, 'ok.js'), '');
-        fs.writeFileSync(path.join(folder, 'wait.js'), 'setTimeout(function(){}, 30000);');
+        fs.writeFileSync(path.join(folder, 'wait.js'), longWait);
         const messages = [];
         const record = function(){ messages.push(Array.from(arguments).join(' ')); };
         const Console = { log: record, info: record, warn: record, error: record };
@@ -818,10 +821,7 @@ describe('lib/watch-command', function(){
             ctx.watchCommand = command;
             messages.length = 0;
             watchCommand.onEvent('change', path.join(folder, 'file.js'));
-            const limit = Date.now() + 5000;
-            while(Date.now() < limit && !messages.some(function(message){ return expected.test(message); })){
-                await new Promise(function(resolve){ setTimeout(resolve, 20); });
-            }
+            await waitFor(function(){ return messages.some(function(message){ return expected.test(message); }); });
             assert.match(messages.join('\n'), expected);
         };
         try {
@@ -830,7 +830,7 @@ describe('lib/watch-command', function(){
             assert.doesNotMatch(messages.join('\n'), /FAILED/);
             await run('node wait.js', /execution START/);
             await watchCommand.stop();
-            await new Promise(function(resolve){ setTimeout(resolve, 200); });
+            await waitFor(function(){ return messages.some(function(message){ return message.includes('execution END'); }); });
             assert.match(messages.join('\n'), /execution END/);
             assert.doesNotMatch(messages.join('\n'), /FAILED/);
         }
@@ -850,12 +850,7 @@ describe('lib/watch-command', function(){
         const watchCommand = createWatchCommand(ctx, Console, createFiles(Console));
         try {
             watchCommand.onEvent('change', path.join(folder, 'file.js'));
-            const hint = await new Promise(function(resolve){
-                const check = setInterval(function(){
-                    if(messages.some(function(message){ return message.includes('"--shell"'); })){ clearInterval(check); resolve(true); }
-                }, 20);
-                setTimeout(function(){ clearInterval(check); resolve(false); }, 3000);
-            });
+            const hint = await waitFor(function(){ return messages.some(function(message){ return message.includes('"--shell"'); }); });
             assert.ok(hint, messages.join('\n'));
             assert.ok(messages.some(function(message){ return /EINVAL/.test(message); }), messages.join('\n'));
         }

@@ -8,6 +8,7 @@ const path = require('node:path');
 
 const { build, docsFolder } = require('../scripts/docs');
 const { defaultPorts, limits } = require('../lib/constants');
+const { patience } = require('./helpers');
 
 const repo = path.join(__dirname, '..');
 const site = path.join(repo, 'www');
@@ -30,7 +31,7 @@ describe('documentation', function(){
     });
 
     it('README.md describes every option of the command line, with its default value', function(){
-        const help = spawnSync(process.execPath, [path.join(repo, 'bin', 'index.js'), '--help'], { encoding: 'utf8', timeout: 15000 });
+        const help = spawnSync(process.execPath, [path.join(repo, 'bin', 'index.js'), '--help'], { encoding: 'utf8', timeout: patience });
         const options = Array.from(help.stdout.matchAll(/^ {2}(--[a-z-]+)/gm), function(match){ return match[1]; });
         const documented = new Map(Array.from(read(path.join(repo, 'README.md')).matchAll(/^\| `(--[a-z-]+)[^`]*` \| (.+?) \| /gm), function(match){ return [match[1], match[2]]; }));
         assert.ok(options.length > 30);

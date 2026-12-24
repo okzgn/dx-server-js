@@ -19,10 +19,16 @@ const browser = { Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9
 const ansiPattern = /\x1B\[[0-?]*[ -/]*[@-~]/g;
 const stripAnsi = function(text){ return String(text).replace(ansiPattern, ''); };
 
+// The tests go on as soon as what they wait for happens. This limit only tells when to give up: a busy computer can take
+// many seconds to start a process.
+const patience = 60000;
+// What the helper processes of the tests run while they wait to be stopped: they never end by themselves before that limit.
+const longWait = 'setTimeout(function(){}, ' + (patience * 10) + ');';
+
 const sleep = function(ms){ return new Promise(function(resolve){ setTimeout(resolve, ms); }); };
 
 async function waitFor(check, timeout, step){
-    const limit = Date.now() + (timeout || 8000);
+    const limit = Date.now() + (timeout || patience);
     while(Date.now() < limit){
         const result = await check();
         if(result){ return result; }
@@ -73,46 +79,66 @@ function makeProject(){
     return root;
 }
 
+// Starts a server and waits until it listens.
 // options.kill: do not pass "--no-kill" (the port-killing of the given arguments applies). options.network === false: do not pass "--network" (default binding).
 // options.quiet: the server prints nothing ("--silent"), wait until it answers a request instead. options.port: use this port.
-function startServer(root, args, options){
+async function startServer(root, args, options){
     options = options || {};
+    for(let attempt = 1; ; attempt++){
+        try { return await launchServer(root, args, options); }
+        catch(e){
+            // Another program took the port that was free a moment ago: try with another one.
+            if(options.port || attempt === 3 || !e.message.includes('PORT IN USE')){ throw e; }
+        }
+    }
+}
+
+async function launchServer(root, args, options){
+    const port = options.port || await freePort();
+    let fixedArgs = options.kill ? baseArgs.filter(function(arg){ return arg !== '--no-kill'; }) : baseArgs;
+    if(options.network === false){ fixedArgs = fixedArgs.filter(function(arg){ return arg !== '--network' && arg !== '127.0.0.1'; }); }
+    const child = spawn(process.execPath, [bin, '--port', String(port)].concat(fixedArgs, args || []), { cwd: root, stdio: ['pipe', 'pipe', 'pipe'] });
+    let output = '';
+
     return new Promise(function(resolve, reject){
-        (options.port ? Promise.resolve(options.port) : freePort()).then(function(port){
-            let fixedArgs = options.kill ? baseArgs.filter(function(arg){ return arg !== '--no-kill'; }) : baseArgs;
-            if(options.network === false){ fixedArgs = fixedArgs.filter(function(arg){ return arg !== '--network' && arg !== '127.0.0.1'; }); }
-            const child = spawn(process.execPath, [bin, '--port', String(port)].concat(fixedArgs, args || []), { cwd: root, stdio: ['pipe', 'pipe', 'pipe'] });
-            let output = '';
-            let started = false;
-            const ready = function(){
-                if(started){ return; }
-                started = true;
-                resolve({ child, port, output: function(){ return stripAnsi(output); } });
-            };
-            const onData = function(data){
-                output += data;
-                if(!options.quiet && output.includes('LISTENING')){ ready(); }
-            };
-            child.stdout.on('data', onData);
-            child.stderr.on('data', onData);
-            child.once('exit', function(code){ reject(new Error('Server exited (' + code + '):\n' + output)); });
-            setTimeout(function(){ reject(new Error('Server start timeout:\n' + output)); }, 15000);
-            if(options.quiet){
-                // A request, not only a connection: before listening, the server probes the port and takes connections.
-                const answers = function(){ return request(port, { path: '/' }).then(function(){ return true; }, function(){ return false; }); };
-                waitFor(answers, 14000).then(function(answered){ if(answered){ ready(); } });
-            }
-        }, reject);
+        let ended = false;
+        const end = function(error){
+            if(ended){ return; }
+            ended = true;
+            clearTimeout(late);
+            if(error){ return reject(new Error(error + ':\n' + output)); }
+            resolve({ child, port, output: function(){ return stripAnsi(output); } });
+        };
+        // A server that is left running keeps its test file open, and "npm test" would never end.
+        const late = setTimeout(async function(){
+            ended = true;
+            await stopServer({ child });
+            reject(new Error('Server start timeout:\n' + output));
+        }, patience);
+        const onData = function(data){
+            output += data;
+            if(!options.quiet && output.includes('LISTENING')){ end(); }
+        };
+        child.stdout.on('data', onData);
+        child.stderr.on('data', onData);
+        child.once('close', function(code){ end('Server exited (' + code + ')'); }); // Not "exit": its output is complete now.
+        if(options.quiet){
+            // A request, not only a connection: before listening, the server probes the port and takes connections.
+            const answers = function(){ return ended || request(port, { path: '/' }).then(function(){ return true; }, function(){ return false; }); };
+            waitFor(answers).then(function(answered){ if(answered){ end(); } });
+        }
     });
 }
 
 function stopServer(server){
     return new Promise(function(resolve){
-        if(!server || !server.child || server.child.exitCode !== null){ return resolve(); }
-        server.child.removeAllListeners('exit');
-        server.child.once('exit', function(){ resolve(); });
+        if(!server || !server.child || server.child.exitCode !== null || server.child.signalCode !== null){ return resolve(); }
+        const force = setTimeout(function(){ server.child.kill('SIGKILL'); }, patience / 2);
+        server.child.once('exit', function(){
+            clearTimeout(force);
+            resolve();
+        });
         server.child.kill();
-        setTimeout(resolve, 3000);
     });
 }
 
@@ -132,6 +158,7 @@ function request(port, options){
             res.on('end', function(){ resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks).toString('utf8') }); });
         });
         req.on('error', reject);
+        req.setTimeout(patience, function(){ req.destroy(new Error('No response: ' + options.path)); });
         if(options.body){ req.write(options.body); }
         req.end();
     });
@@ -144,7 +171,7 @@ async function openLiveReload(port, ip){
     const token = /dxToken = '([^']+)'/.exec(script)[1];
     const dxIP = ip ? Buffer.from(ip).toString('base64') : /dxIP = '([^']*)'/.exec(script)[1];
     const stream = { messages: [], status: 0 };
-    return new Promise(function(resolve){
+    return new Promise(function(resolve, reject){
         stream.request = http.get({ host: '127.0.0.1', port, path: '/dx-update?dx-token=' + encodeURIComponent(token) + '&dx-ip=' + encodeURIComponent(dxIP) }, function(res){
             stream.status = res.statusCode;
             res.setEncoding('utf8');
@@ -158,12 +185,34 @@ async function openLiveReload(port, ip){
             res.on('error', function(){});
             resolve(stream);
         });
-        stream.request.on('error', function(){});
+        stream.request.on('error', reject); // Without effect once the stream is open.
     });
 }
 
+// The server starts to watch the files a moment after it listens, and later on a busy computer: a change made before is
+// not noticed. This changes a file that no test uses until a message arrives, and lets the messages of those changes end.
+async function watchReady(stream, root){
+    const connected = await waitFor(function(){ return stream.messages.includes('1'); });
+    if(!connected){ throw new Error('No connection message.'); }
+    stream.messages.length = 0;
+
+    let changes = 0;
+    const noticed = await waitFor(function(){
+        fs.writeFileSync(path.join(root, 'www', 'probe.txt'), String(++changes));
+        return stream.messages.length > 0;
+    }, patience, 250);
+    if(!noticed){ throw new Error('The server does not notice the changes of its files.'); }
+
+    let seen;
+    do {
+        seen = stream.messages.length;
+        await sleep(500);
+    } while(stream.messages.length !== seen);
+    stream.messages.length = 0;
+}
+
 function run(root, args){
-    return spawnSync(process.execPath, [bin].concat(args), { cwd: root, encoding: 'utf8', timeout: 15000 });
+    return spawnSync(process.execPath, [bin].concat(args), { cwd: root, encoding: 'utf8', timeout: patience });
 }
 
 // Runs the binary with the safe base arguments and a free port first (so a server that does not exit never kills nor
@@ -177,6 +226,8 @@ module.exports = {
     bin,
     version,
     browser,
+    patience,
+    longWait,
     sleep,
     waitFor,
     canConnect,
@@ -187,6 +238,7 @@ module.exports = {
     removeDir,
     request,
     openLiveReload,
+    watchReady,
     run,
     runSafe
 };

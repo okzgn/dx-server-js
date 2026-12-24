@@ -8,7 +8,7 @@ const https = require('node:https');
 const os = require('node:os');
 const path = require('node:path');
 
-const { bin, version, browser, sleep, waitFor, makeProject, startServer, stopServer, removeDir, request, openLiveReload, run } = require('./helpers');
+const { bin, version, browser, sleep, waitFor, makeProject, startServer, stopServer, removeDir, request, openLiveReload, watchReady, run } = require('./helpers');
 
 describe('command line', function(){
     let root;
@@ -272,6 +272,12 @@ describe('--built (build ingestion)', function(){
         const file = path.join(root, 'dx-server', '_built.tmp');
         return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
     };
+    // Sends a piece of output and waits until the server has read it (it prints what it reads).
+    const feed = async function(text){
+        const printed = server.output().length;
+        server.child.stdin.write(text);
+        assert.ok(await waitFor(function(){ return server.output().slice(printed).includes(text.trim()); }, null, 10), 'not read: ' + text);
+    };
 
     it('detects errors, and an old error does not stick to the next build', async function(){
         server.child.stdin.write('Compiling...\nERROR in ./src/main.js\n');
@@ -285,43 +291,30 @@ describe('--built (build ingestion)', function(){
 
     it('finds a keyword split between two chunks', async function(){
         await sleep(2000);
-        server.child.stdin.write('Build failed: ER');
-        server.child.stdin.write('ROR in module\n');
+        await feed('Build failed: ER');
+        await feed('ROR in module\n');
         assert.ok(await waitFor(function(){ return state() === 'error'; }), 'error state expected, got: ' + state());
     });
 
-    it('does not flag clean output split at a chunk boundary', async function(){
-        await sleep(2000);
-        server.child.stdin.write('Found 0 error');
-        await sleep(100);
-        server.child.stdin.write('s.\n');
-        await sleep(500);
-        assert.equal(state(), 'built');
-    });
-
-    it('does not complete a token during a pause longer than the stdout debounce', async function(){
-        await sleep(2000);
-        server.child.stdin.write('Found 0 error');
-        await sleep(600);
-        server.child.stdin.write('s.\n');
-        await sleep(500);
-        assert.equal(state(), 'built');
-    });
-
-    it('does not complete a token during a pause longer than the quiet period', async function(){
-        await sleep(2000);
-        server.child.stdin.write('Found 0 error');
-        await sleep(1800);
-        server.child.stdin.write('s.\n');
-        await sleep(500);
-        assert.equal(state(), 'built');
-    });
+    // The state is "built" from the first piece, and the rest of the word must not change it.
+    for(const [name, pause] of [['at a chunk boundary', 0], ['by a pause longer than the stdout debounce', 600], ['by a pause longer than the quiet period', 1800]]){
+        it('does not flag clean output split ' + name, async function(){
+            await sleep(2000);
+            await feed('Found 0 error');
+            assert.ok(await waitFor(function(){ return state() === 'built'; }), 'built state expected, got: ' + state());
+            await sleep(pause);
+            assert.equal(state(), 'built', 'flagged during the pause');
+            await feed('s.\n');
+            await sleep(500);
+            assert.equal(state(), 'built');
+        });
+    }
 
     it('finds a keyword completed after a pause', async function(){
         await sleep(2000);
-        server.child.stdin.write('Build failed: ER');
+        await feed('Build failed: ER');
         await sleep(600);
-        server.child.stdin.write('ROR in module\n');
+        await feed('ROR in module\n');
         assert.ok(await waitFor(function(){ return state() === 'error'; }), 'error state expected, got: ' + state());
     });
 
@@ -351,8 +344,7 @@ describe('--built --ingest with --watch-command', function(){
 
         const child = spawn(process.execPath, [bin, '--built', '--ingest', '--no-open', '--watch', watched, '--watch-command', 'node marker.js', '--watch-command-timeout', '100'], { cwd: root, stdio: ['pipe', 'pipe', 'pipe'] });
         try {
-            const created = await waitFor(function(){ return fs.existsSync(path.join(root, 'marker.txt')); }, 10000);
-            assert.ok(created, 'the watch command was not executed');
+            assert.ok(await waitFor(function(){ return fs.existsSync(path.join(root, 'marker.txt')); }), 'the watch command was not executed');
         }
         finally {
             await stopServer({ child });
@@ -447,16 +439,18 @@ describe('live-reload', function(){
     before(function(){ root = makeProject(); });
     after(function(){ removeDir(root); });
 
+    const buildState = function(project){
+        try { return JSON.parse(fs.readFileSync(path.join(project, 'dx-server', '_buildStatus.tmp'), 'utf8')).state; }
+        catch(e){ return ''; }
+    };
+
     it('sends "update" to the open tabs when the entry point changes', async function(){
         const server = await startServer(root, ['--dev']);
         let stream;
         try {
             stream = await openLiveReload(server.port);
             assert.equal(stream.status, 200);
-            assert.ok(await waitFor(function(){ return stream.messages.includes('1'); }), 'connection message expected');
-
-            await sleep(500);
-            stream.messages.length = 0;
+            await watchReady(stream, root);
             const later = new Date(Date.now() + 5000);
             fs.writeFileSync(path.join(root, 'www', 'index.html'), '<!DOCTYPE html><html><body>changed</body></html>');
             fs.utimesSync(path.join(root, 'www', 'index.html'), later, later);
@@ -476,13 +470,16 @@ describe('live-reload', function(){
         let stream;
         try {
             stream = await openLiveReload(server.port);
+            await watchReady(stream, root);
             server.child.stdin.write('built\n');
-            await sleep(1500);
+            assert.ok(await waitFor(function(){ return buildState(root) === 'built'; }), buildState(root));
+            await sleep(500);
             stream.messages.length = 0;
             script('console.log(1);');
-            assert.ok(await waitFor(updated, 4000), 'update expected, got: ' + stream.messages.join(','));
+            assert.ok(await waitFor(updated), 'update expected, got: ' + stream.messages.join(','));
 
             server.child.stdin.write('ERROR in ./src/main.js\n');
+            assert.ok(await waitFor(function(){ return buildState(root) === 'error'; }), buildState(root));
             await sleep(500);
             stream.messages.length = 0;
             script('console.log(2);');
@@ -491,7 +488,7 @@ describe('live-reload', function(){
 
             // The next build succeeds, also without writing the file again.
             server.child.stdin.write('build finished\n');
-            assert.ok(await waitFor(updated, 4000), 'update expected after the fix, got: ' + stream.messages.join(','));
+            assert.ok(await waitFor(updated), 'update expected after the fix, got: ' + stream.messages.join(','));
         }
         finally {
             if(stream){ stream.request.destroy(); }
@@ -502,16 +499,11 @@ describe('live-reload', function(){
     it('--built: a producer that only announces the build and finishes has built it', async function(){
         const project = makeProject();
         const server = await startServer(project, ['--dev', '--built']);
-        const state = function(){
-            try { return JSON.parse(fs.readFileSync(path.join(project, 'dx-server', '_buildStatus.tmp'), 'utf8')).state; }
-            catch(e){ return ''; }
-        };
         try {
             server.child.stdin.write('Building...\n');
-            await sleep(300);
-            assert.equal(state(), 'compilation');
+            assert.ok(await waitFor(function(){ return buildState(project) === 'compilation'; }), buildState(project));
             server.child.stdin.end();
-            assert.ok(await waitFor(function(){ return state() === 'built'; }, 4000), state());
+            assert.ok(await waitFor(function(){ return buildState(project) === 'built'; }), buildState(project));
         }
         finally {
             await stopServer(server);
@@ -525,8 +517,7 @@ describe('live-reload', function(){
         let stream;
         try {
             stream = await openLiveReload(server.port);
-            await sleep(500);
-            stream.messages.length = 0;
+            await watchReady(stream, project);
             fs.writeFileSync(path.join(project, 'www', 'bundle.js'), 'console.log(1);');
             await sleep(2000);
             assert.equal(stream.messages.includes('update'), false, stream.messages.join(','));
@@ -546,19 +537,18 @@ describe('live-reload', function(){
         fs.utimesSync(status, new Date(Date.now() - 60000), new Date(Date.now() - 60000));
         const server = await startServer(project, ['--dev']);
         let stream;
-        const edited = async function(content){
-            stream.messages.length = 0;
-            fs.writeFileSync(path.join(project, 'www', 'bundle.js'), content);
-            await sleep(2000);
-            return stream.messages.includes('update');
-        };
+        const script = function(content){ fs.writeFileSync(path.join(project, 'www', 'bundle.js'), content); };
+        const updated = function(){ return stream.messages.includes('update'); };
         try {
             stream = await openLiveReload(server.port);
-            await sleep(500);
-            assert.equal(await edited('1'), false);
+            await watchReady(stream, project);
+            script('1');
+            await sleep(2000);
+            assert.equal(updated(), false, stream.messages.join(','));
             // Another terminal runs "--built --ingest".
             fs.writeFileSync(status, JSON.stringify({ state: 'built', error: '', time: Date.now() }));
-            assert.equal(await edited('2'), true);
+            script('2');
+            assert.ok(await waitFor(updated), stream.messages.join(','));
         }
         finally {
             if(stream){ stream.request.destroy(); }
@@ -574,11 +564,11 @@ describe('live-reload', function(){
         let stream;
         try {
             stream = await openLiveReload(server.port);
-            await sleep(500);
+            await watchReady(stream, project);
             for(const content of ['one', 'two', 'three']){
                 stream.messages.length = 0;
                 fs.writeFileSync(path.join(project, 'www', 'about.html'), content);
-                assert.ok(await waitFor(function(){ return stream.messages.some(function(message){ return isNaN(Number(message)); }); }, 4000), content);
+                assert.ok(await waitFor(function(){ return stream.messages.some(function(message){ return isNaN(Number(message)); }); }), content);
             }
         }
         finally {
@@ -593,10 +583,7 @@ describe('live-reload', function(){
         let stream;
         try {
             stream = await openLiveReload(server.port);
-            assert.ok(await waitFor(function(){ return stream.messages.includes('1'); }), 'connection message expected');
-
-            await sleep(500);
-            stream.messages.length = 0;
+            await watchReady(stream, root);
             fs.writeFileSync(path.join(root, 'www', 'style.css'), 'body { color: red; }');
             assert.ok(await waitFor(function(){ return stream.messages.includes('update'); }), 'update expected, got: ' + stream.messages.join(','));
 
@@ -604,7 +591,7 @@ describe('live-reload', function(){
             stream.messages.length = 0;
             fs.writeFileSync(path.join(root, 'www', 'app.js'), 'console.log(1);');
             fs.writeFileSync(path.join(root, 'dx-server', '_built.tmp'), 'built');
-            assert.ok(await waitFor(function(){ return stream.messages.includes('update'); }, 3000), 'burst update expected, got: ' + stream.messages.join(','));
+            assert.ok(await waitFor(function(){ return stream.messages.includes('update'); }), 'burst update expected, got: ' + stream.messages.join(','));
         }
         finally {
             if(stream){ stream.request.destroy(); }
