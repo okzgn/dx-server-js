@@ -1,4 +1,4 @@
-# DX Server 3.1.1: Security headers
+# DX Server 3.1.2: Security headers
 
 DX Server sends the headers of [helmet](https://helmetjs.github.io/) in both modes. The one that you will notice is `Content-Security-Policy` (CSP), which decides what your page can load.
 

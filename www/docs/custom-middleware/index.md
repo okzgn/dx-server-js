@@ -1,4 +1,4 @@
-# DX Server 3.1.1: Custom middleware
+# DX Server 3.1.2: Custom middleware
 
 Create `dx-server.middleware.js` in the root of your project. It is an Express middleware that sees every request before the files:
 

@@ -1,4 +1,4 @@
-# DX Server 3.1.1: Build ingestion
+# DX Server 3.1.2: Build ingestion
 
 Pipe the output of your bundler into DX Server. It reads the output, detects if the build is running, finished or broken, and reloads the browser only when there is something new to see.
 

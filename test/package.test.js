@@ -35,6 +35,9 @@ describe('published package', function(){
         const result = npm(['pack', '--json', '--ignore-scripts', '--pack-destination', quote(tmp)]);
         assert.equal(result.status, 0, result.stderr);
         packed = JSON.parse(result.stdout.slice(result.stdout.indexOf('[')))[0];
+
+        const extracted = spawnSync('tar', ['-xzf', packed.filename], { cwd: tmp, encoding: 'utf8' });
+        assert.equal(extracted.status, 0, extracted.stderr);
     });
     after(function(){ fs.rmSync(tmp, { recursive: true, force: true }); });
 
@@ -52,10 +55,13 @@ describe('published package', function(){
         }
     });
 
-    it('the extracted package starts (all its own modules are packed)', function(){
-        const extracted = spawnSync('tar', ['-xzf', packed.filename], { cwd: tmp, encoding: 'utf8' });
-        assert.equal(extracted.status, 0, extracted.stderr);
+    // npm corrects that line when it installs the package, but not every tool does.
+    it('Linux and macOS can start the program: its first line does not end like on Windows', function(){
+        const program = fs.readFileSync(path.join(tmp, 'package', 'bin', 'index.js'), 'utf8');
+        assert.equal(program.split('\n')[0], '#!/usr/bin/env node', 'bin/index.js has Windows line endings: delete it and run "git checkout -- bin/index.js"');
+    });
 
+    it('the extracted package starts (all its own modules are packed)', function(){
         // The dependencies are taken from this repository, only the package's own files come from the tarball.
         const env = Object.assign({}, process.env, { NODE_PATH: path.join(repo, 'node_modules') });
         const result = spawnSync(process.execPath, [path.join(tmp, 'package', 'bin', 'index.js'), '--version'], { cwd: tmp, encoding: 'utf8', env, timeout: patience });

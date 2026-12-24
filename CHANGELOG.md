@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.1.2
+
+### Fixed
+- The first line of the program was published with a Windows line ending. npm corrects it when it installs the package, but with a tool that does not (Yarn 1, for example) `dx-server-js` did not start on Linux and macOS: `env: node\r: No such file or directory`.
+
 ## 3.1.1
 
 The program does not change: its code is the same as in 3.1.0.

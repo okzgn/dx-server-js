@@ -1,4 +1,4 @@
-# DX Server 3.1.1: HTTPS
+# DX Server 3.1.2: HTTPS
 
 `--ssl` serves your project over HTTPS, with a certificate that DX Server generates for you or with your own:
 

@@ -1,4 +1,4 @@
-# DX Server 3.1.1: Translation files
+# DX Server 3.1.2: Translation files
 
 In `--dev`, your page can save its own translation files. It is useful to edit texts in place, or to build a small translation panel.
 

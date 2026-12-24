@@ -1,4 +1,4 @@
-# DX Server 3.1.1: Contributing
+# DX Server 3.1.2: Contributing
 
 DX Server is plain JavaScript that Node.js runs as it is, without a build step. To check a change:
 

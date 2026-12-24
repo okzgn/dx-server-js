@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Linux and macOS cannot start a program whose first line ends like on Windows.
+bin/index.js text eol=lf
