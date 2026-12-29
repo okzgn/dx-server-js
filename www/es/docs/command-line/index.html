@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<!-- Generated from README.es.md: edit that file and run "npm run docs". -->
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Línea de comandos · DX Server</title>
+<meta name="description" content="Todos los ajustes son opciones del comando: no hay archivo de configuración. Un valor puede ir después de un espacio o de un signo igual: --port 3000 o --port=3000.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DX Server">
+<meta property="og:title" content="Línea de comandos · DX Server">
+<meta property="og:description" content="Todos los ajustes son opciones del comando: no hay archivo de configuración. Un valor puede ir después de un espacio o de un signo igual: --port 3000 o --port=3000.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="../../../docs/command-line/">
+<link rel="alternate" hreflang="es" href="../../../es/docs/command-line/">
+<link rel="alternate" href="index.md" type="text/markdown">
+<link rel="preload" href="../../../fonts/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../../fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../site.css">
+<script src="../../../site.js"></script>
+</head>
+<body class="docs">
+<a class="skip" href="#content">Ir al contenido</a>
+<header class="top" data-root="../../">
+<a class="brand" href="../../"><svg viewBox="0 0 26 24" width="26" height="24" aria-hidden="true"><path d="M0 0h6v24H0z"/><path d="M9.5 0h7.5l9 12-9 12H9.5l9-12z"/></svg><span><b>DX</b> Server</span></a>
+<nav aria-label="Principal">
+<a href="../../docs/"><span>Documentación</span><abbr aria-hidden="true">Docs</abbr></a>
+<a href="../../docs/command-line/" aria-current="page">Comandos</a>
+</nav>
+<a class="tool lang" href="../../../docs/command-line/" hreflang="en" lang="en" title="English"><span>English</span><abbr aria-hidden="true">EN</abbr></a>
+<a class="tool github" href="https://github.com/okzgn/dx-server-js" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a>
+</header>
+<div class="bar"><button type="button" popovertarget="pages">Menú</button><span>Referencia</span></div>
+<div class="columns">
+<nav id="pages" class="pages" aria-label="Documentación" popover>
+<button type="button" class="close" popovertarget="pages" popovertargetaction="hide">Cerrar</button>
+<p>Primeros pasos</p>
+<ul>
+<li><a href="../">Inicio rápido</a></li>
+<li><a href="../choose-a-setup/">Elegir una configuración</a></li>
+<li><a href="../development-and-production/">Desarrollo y producción</a></li>
+</ul>
+<p>Guías</p>
+<ul>
+<li><a href="../live-reload/">Recarga automática</a></li>
+<li><a href="../build-ingestion/">Lectura de la compilación</a></li>
+<li><a href="../watch-commands/">Comandos al cambiar archivos</a></li>
+<li><a href="../routing-and-fallback/">Enrutamiento y archivo alternativo</a></li>
+<li><a href="../custom-middleware/">Middleware personalizado</a></li>
+<li><a href="../https/">HTTPS</a></li>
+<li><a href="../translation-files/">Archivos de traducción</a></li>
+<li><a href="../frontend-patches/">Parches para el frontend</a></li>
+</ul>
+<p>Referencia</p>
+<ul>
+<li><a href="#content" aria-current="page">Línea de comandos</a><ul class="here">
+<li><a href="#modes">Modos</a></li>
+<li><a href="#server-options">Opciones del servidor</a></li>
+<li><a href="#files-and-caching">Archivos y caché</a></li>
+<li><a href="#https-options">Opciones de HTTPS</a></li>
+<li><a href="#watcher-options">Opciones de vigilancia</a></li>
+<li><a href="#build-ingestion-options">Opciones de lectura de la compilación</a></li>
+<li><a href="#translation-options">Opciones de traducción</a></li>
+<li><a href="#frontend-options">Opciones del frontend</a></li>
+<li><a href="#information">Información</a></li>
+<li><a href="#paths">Rutas</a></li>
+<li><a href="#invalid-values">Valores no válidos</a></li>
+<li><a href="#patterns">Patrones</a></li>
+</ul></li>
+<li><a href="../network-access/">Acceso desde la red</a></li>
+<li><a href="../ports-and-processes/">Puertos y procesos</a></li>
+<li><a href="../security-headers/">Cabeceras de seguridad</a></li>
+<li><a href="../files-and-folders/">Archivos y carpetas</a></li>
+<li><a href="../troubleshooting/">Solución de problemas</a></li>
+</ul>
+<p>Proyecto</p>
+<ul>
+<li><a href="../contributing/">Cómo contribuir</a></li>
+</ul>
+<p class="version">Versión 3.1.2</p>
+</nav>
+<main id="content" tabindex="-1">
+<article>
+<div class="head">
+<p>Referencia</p>
+<h1>Línea de comandos</h1>
+</div>
+<p>Todos los ajustes son opciones del comando: no hay archivo de configuración. Un valor puede ir después de un espacio o de un signo igual: <a class="option" href="#port"><code class="phrase"><span>--port</span> <span>3000</span></code></a> o <code>--port=3000</code>.</p>
+<pre class="terminal" tabindex="0"><code><span class="run"><span>npx</span> <span>dx-server-js</span> <span>[opciones]</span></span></code></pre>
+<p><code class="phrase"><span>npx</span> <span>dx-server-js</span> <span>--help</span></code> muestra esta lista en su terminal, en inglés.</p>
+<h2 id="modes"><a class="self" href="#modes">Modos</a></h2>
+<table role="table" class="options">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Opción</th><th scope="col" role="columnheader">Por defecto</th><th scope="col" role="columnheader">Descripción</th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row" id="dev"><th scope="row" role="rowheader"><a class="self" href="#dev"><code>--dev</code></a></th><td role="cell" data-label="Por defecto">activada</td><td role="cell" data-label="Descripción"><a href="../development-and-production/">Modo de desarrollo</a>.</td></tr>
+<tr role="row" id="prod"><th scope="row" role="rowheader"><a class="self" href="#prod"><code>--prod</code></a></th><td role="cell" data-label="Por defecto">desactivada</td><td role="cell" data-label="Descripción"><a href="../development-and-production/">Modo de producción</a>.</td></tr>
+<tr role="row" id="no-bundler"><th scope="row" role="rowheader"><a class="self" href="#no-bundler"><code>--no-bundler</code></a></th><td role="cell" data-label="Por defecto">desactivada</td><td role="cell" data-label="Descripción">Recarga con cualquier cambio, sin esperar una compilación. Vea <a href="../live-reload/">Recarga automática</a>. Solo en <a class="option" href="#dev"><code>--dev</code></a>.</td></tr>
+<tr role="row" id="built"><th scope="row" role="rowheader"><a class="self" href="#built"><code>--built</code></a></th><td role="cell" data-label="Por defecto">desactivada</td><td role="cell" data-label="Descripción">Lee la compilación que llega a DX Server por una tubería. Vea <a href="../build-ingestion/">Lectura de la compilación</a>.</td></tr>
+<tr role="row" id="ingest"><th scope="row" role="rowheader"><a class="self" href="#ingest"><code>--ingest</code></a></th><td role="cell" data-label="Por defecto">desactivada</td><td role="cell" data-label="Descripción">Solo lee la compilación y ejecuta el comando de <a class="option" href="#watch-command"><code>--watch-command</code></a>, sin servidor HTTP. Requiere <a class="option" href="#built"><code>--built</code></a>.</td></tr>
+</tbody>
+</table>
+<h2 id="server-options"><a class="self" href="#server-options">Opciones del servidor</a></h2>
+<table role="table" class="options">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Opción</th><th scope="col" role="columnheader">Por defecto</th><th scope="col" role="columnheader">Descripción</th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row" id="port"><th scope="row" role="rowheader"><a class="self" href="#port"><code class="phrase"><span>--port</span> <span>&lt;número&gt;</span></code></a></th><td role="cell" data-label="Por defecto"><code>8080</code> en <a class="option" href="#dev"><code>--dev</code></a>, <code>80</code> en <a class="option" href="#prod"><code>--prod</code></a></td><td role="cell" data-label="Descripción">Puerto, de 1 a 65535. Con <a class="option" href="#ssl"><code>--ssl</code></a>, los valores por defecto son <code>8443</code> y <code>443</code>.</td></tr>
+<tr role="row" id="network"><th scope="row" role="rowheader"><a class="self" href="#network"><code class="phrase"><span>--network</span> <span>&lt;ip&gt;</span></code></a></th><td role="cell" data-label="Por defecto"><code>127.0.0.1</code> en <a class="option" href="#dev"><code>--dev</code></a>, <code>::</code> en <a class="option" href="#prod"><code>--prod</code></a></td><td role="cell" data-label="Descripción">Dirección en la que escucha: IPv4, IPv6 o <code>localhost</code>. <code>0.0.0.0</code> son todas las interfaces IPv4. Vea <a href="../network-access/">Acceso desde la red</a>.</td></tr>
+<tr role="row" id="allow-host"><th scope="row" role="rowheader"><a class="self" href="#allow-host"><code class="phrase"><span>--allow-host</span> <span>&lt;nombre&gt;</span></code></a></th><td role="cell" data-label="Por defecto">ninguno</td><td role="cell" data-label="Descripción">Acepta este nombre en la cabecera <code>Host</code>. <code>.example.com</code> incluye sus subdominios. Se puede repetir. Solo en <a class="option" href="#dev"><code>--dev</code></a>.</td></tr>
+<tr role="row" id="cors"><th scope="row" role="rowheader"><a class="self" href="#cors"><code class="phrase"><span>--cors</span> <span>&lt;orígenes&gt;</span></code></a></th><td role="cell" data-label="Por defecto">Los locales en <a class="option" href="#dev"><code>--dev</code></a>, cualquiera en <a class="option" href="#prod"><code>--prod</code></a></td><td role="cell" data-label="Descripción">Orígenes separados por comas que pueden leer las respuestas, con credenciales. <code>&quot;*&quot;</code> es cualquier origen, sin credenciales.</td></tr>
+<tr role="row" id="no-csp"><th scope="row" role="rowheader"><a class="self" href="#no-csp"><code>--no-csp</code></a></th><td role="cell" data-label="Por defecto">desactivada</td><td role="cell" data-label="Descripción">No envía la cabecera <code>Content-Security-Policy</code>. Vea <a href="../security-headers/">Cabeceras de seguridad</a>.</td></tr>
+<tr role="row" id="kill"><th scope="row" role="rowheader"><a class="self" href="#kill"><code>--kill</code></a></th><td role="cell" data-label="Por defecto">desactivada</td><td role="cell" data-label="Descripción">Detiene cualquier proceso que escuche en el puerto. Vea <a href="../ports-and-processes/">Puertos y procesos</a>.</td></tr>
+<tr role="row" id="no-kill"><th scope="row" role="rowheader"><a class="self" href="#no-kill"><code>--no-kill</code></a></th><td role="cell" data-label="Por defecto">desactivada</td><td role="cell" data-label="Descripción">No detiene nada, ni siquiera el servidor anterior de este proyecto.</td></tr>
+<tr role="row" id="no-open"><th scope="row" role="rowheader"><a class="self" href="#no-open"><code>--no-open</code></a></th><td role="cell" data-label="Por defecto">desactivada</td><td role="cell" data-label="Descripción">No abre el navegador.</td></tr>
+<tr role="row" id="silent"><th scope="row" role="rowheader"><a class="self" href="#silent"><code>--silent</code></a></th><td role="cell" data-label="Por defecto">desactivada</td><td role="cell" data-label="Descripción">Muestra solo los errores. También oculta la salida de la compilación conectada por la tubería.</td></tr>
+</tbody>
+</table>
+<h2 id="files-and-caching"><a class="self" href="#files-and-caching">Archivos y caché</a></h2>
+<table role="table" class="options">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Opción</th><th scope="col" role="columnheader">Por defecto</th><th scope="col" role="columnheader">Descripción</th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row" id="root"><th scope="row" role="rowheader"><a class="self" href="#root"><code class="phrase"><span>--root</span> <span>&lt;ruta&gt;</span></code></a></th><td role="cell" data-label="Por defecto">Directorio actual</td><td role="cell" data-label="Descripción">Raíz del proyecto. En ella se buscan las carpetas <code>www</code>, <code>lang</code> y <code>dx-server</code>, y el middleware. Debe existir.</td></tr>
+<tr role="row" id="public"><th scope="row" role="rowheader"><a class="self" href="#public"><code class="phrase"><span>--public</span> <span>&lt;ruta&gt;</span></code></a></th><td role="cell" data-label="Por defecto"><code>www</code></td><td role="cell" data-label="Descripción">Carpeta que se sirve. Debe existir; la carpeta por defecto se puede crear después.</td></tr>
+<tr role="row" id="fallback"><th scope="row" role="rowheader"><a class="self" href="#fallback"><code class="phrase"><span>--fallback</span> <span>&lt;ruta&gt;</span></code></a></th><td role="cell" data-label="Por defecto"><code>404.html</code></td><td role="cell" data-label="Descripción">Página para los archivos que no existen, relativa a la carpeta pública. Su nombre es el <a href="../routing-and-fallback/#the-fallback-file">código de estado HTTP</a>.</td></tr>
+<tr role="row" id="cache"><th scope="row" role="rowheader"><a class="self" href="#cache"><code class="phrase"><span>--cache</span> <span>&lt;ms&gt;</span></code></a></th><td role="cell" data-label="Por defecto"><code>86400000</code> en <a class="option" href="#prod"><code>--prod</code></a>, <code>0</code> en <a class="option" href="#dev"><code>--dev</code></a></td><td role="cell" data-label="Descripción">Cuánto tiempo conservan los navegadores los archivos estáticos: <code>0</code>, o un minuto o más. Los archivos HTML nunca se guardan en caché.</td></tr>
+</tbody>
+</table>
+<h2 id="https-options"><a class="self" href="#https-options">Opciones de HTTPS</a></h2>
+<table role="table" class="options">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Opción</th><th scope="col" role="columnheader">Por defecto</th><th scope="col" role="columnheader">Descripción</th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row" id="ssl"><th scope="row" role="rowheader"><a class="self" href="#ssl"><code>--ssl</code></a></th><td role="cell" data-label="Por defecto">desactivada</td><td role="cell" data-label="Descripción">Usa <a href="../https/">HTTPS</a>, con un certificado generado, salvo que indique el suyo.</td></tr>
+<tr role="row" id="no-ssl"><th scope="row" role="rowheader"><a class="self" href="#no-ssl"><code>--no-ssl</code></a></th><td role="cell" data-label="Por defecto">activada</td><td role="cell" data-label="Descripción">Usa HTTP.</td></tr>
+<tr role="row" id="cert"><th scope="row" role="rowheader"><a class="self" href="#cert"><code class="phrase"><span>--cert</span> <span>&lt;ruta&gt;</span></code></a></th><td role="cell" data-label="Por defecto">ninguno</td><td role="cell" data-label="Descripción">Su certificado. Requiere <a class="option" href="#ssl"><code>--ssl</code></a> y <a class="option" href="#key"><code>--key</code></a>.</td></tr>
+<tr role="row" id="key"><th scope="row" role="rowheader"><a class="self" href="#key"><code class="phrase"><span>--key</span> <span>&lt;ruta&gt;</span></code></a></th><td role="cell" data-label="Por defecto">ninguna</td><td role="cell" data-label="Descripción">Clave privada de su certificado. Requiere <a class="option" href="#ssl"><code>--ssl</code></a> y <a class="option" href="#cert"><code>--cert</code></a>.</td></tr>
+</tbody>
+</table>
+<h2 id="watcher-options"><a class="self" href="#watcher-options">Opciones de vigilancia</a></h2>
+<table role="table" class="options">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Opción</th><th scope="col" role="columnheader">Por defecto</th><th scope="col" role="columnheader">Descripción</th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row" id="watch"><th scope="row" role="rowheader"><a class="self" href="#watch"><code class="phrase"><span>--watch</span> <span>&lt;ruta&gt;</span></code></a></th><td role="cell" data-label="Por defecto">ninguna</td><td role="cell" data-label="Descripción">Otra carpeta que vigilar. La requieren las opciones siguientes.</td></tr>
+<tr role="row" id="watch-command"><th scope="row" role="rowheader"><a class="self" href="#watch-command"><code class="phrase"><span>--watch-command</span> <span>&lt;cmd&gt;</span></code></a></th><td role="cell" data-label="Por defecto">ninguno</td><td role="cell" data-label="Descripción"><a href="../watch-commands/">Comando que se ejecuta</a> al inicio y cuando cambia esa carpeta.</td></tr>
+<tr role="row" id="watch-command-timeout"><th scope="row" role="rowheader"><a class="self" href="#watch-command-timeout"><code class="phrase"><span>--watch-command-timeout</span> <span>&lt;ms&gt;</span></code></a></th><td role="cell" data-label="Por defecto"><code>5000</code></td><td role="cell" data-label="Descripción">Tiempo sin cambios antes de ejecutar el comando.</td></tr>
+<tr role="row" id="watch-depth"><th scope="row" role="rowheader"><a class="self" href="#watch-depth"><code class="phrase"><span>--watch-depth</span> <span>&lt;número&gt;</span></code></a></th><td role="cell" data-label="Por defecto"><code>5</code></td><td role="cell" data-label="Descripción">Niveles de carpetas que se vigilan, de 1 a 25.</td></tr>
+<tr role="row" id="watch-ignore"><th scope="row" role="rowheader"><a class="self" href="#watch-ignore"><code class="phrase"><span>--watch-ignore</span> <span>&lt;lista&gt;</span></code></a></th><td role="cell" data-label="Por defecto"><code>node_modules</code> y archivos ocultos</td><td role="cell" data-label="Descripción"><a href="#patterns">Patrones</a> de las rutas que se ignoran, comparados con la ruta completa.</td></tr>
+<tr role="row" id="shell"><th scope="row" role="rowheader"><a class="self" href="#shell"><code>--shell</code></a></th><td role="cell" data-label="Por defecto">desactivada</td><td role="cell" data-label="Descripción">Ejecuta el comando en un shell. Requiere <a class="option" href="#watch-command"><code>--watch-command</code></a>.</td></tr>
+</tbody>
+</table>
+<h2 id="build-ingestion-options"><a class="self" href="#build-ingestion-options">Opciones de lectura de la compilación</a></h2>
+<p>Todas requieren <a class="option" href="#built"><code>--built</code></a>.</p>
+<table role="table" class="options">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Opción</th><th scope="col" role="columnheader">Por defecto</th><th scope="col" role="columnheader">Descripción</th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row" id="built-confirm-keywords"><th scope="row" role="rowheader"><a class="self" href="#built-confirm-keywords"><code class="phrase"><span>--built-confirm-keywords</span> <span>&lt;lista&gt;</span></code></a></th><td role="cell" data-label="Por defecto">ninguno</td><td role="cell" data-label="Descripción"><a href="#patterns">Patrones</a> de una compilación correcta.</td></tr>
+<tr role="row" id="built-error-keywords"><th scope="row" role="rowheader"><a class="self" href="#built-error-keywords"><code class="phrase"><span>--built-error-keywords</span> <span>&lt;lista&gt;</span></code></a></th><td role="cell" data-label="Por defecto"><code class="phrase"><span>\bERROR\b,</span> <span>bundle</span> <span>generation</span> <span>failed</span></code></td><td role="cell" data-label="Descripción"><a href="#patterns">Patrones</a> de una compilación fallida.</td></tr>
+<tr role="row" id="built-config"><th scope="row" role="rowheader"><a class="self" href="#built-config"><code class="phrase"><span>--built-config</span> <span>&lt;archivo&gt;</span></code></a></th><td role="cell" data-label="Por defecto">ninguno</td><td role="cell" data-label="Descripción">Archivo JSON con las <a href="../build-ingestion/#choose-the-patterns">reglas</a>. Se puede repetir.</td></tr>
+<tr role="row" id="ingest-limit"><th scope="row" role="rowheader"><a class="self" href="#ingest-limit"><code class="phrase"><span>--ingest-limit</span> <span>&lt;bytes&gt;</span></code></a></th><td role="cell" data-label="Por defecto"><code>1048576</code></td><td role="cell" data-label="Descripción">Tamaño de la salida que se conserva, de 1 KB a 10 MB.</td></tr>
+</tbody>
+</table>
+<h2 id="translation-options"><a class="self" href="#translation-options">Opciones de traducción</a></h2>
+<p>Todas son para <a class="option" href="#dev"><code>--dev</code></a>. Vea <a href="../translation-files/">Archivos de traducción</a>.</p>
+<table role="table" class="options">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Opción</th><th scope="col" role="columnheader">Por defecto</th><th scope="col" role="columnheader">Descripción</th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row" id="lang"><th scope="row" role="rowheader"><a class="self" href="#lang"><code class="phrase"><span>--lang</span> <span>&lt;ruta&gt;</span></code></a></th><td role="cell" data-label="Por defecto"><code>lang</code></td><td role="cell" data-label="Descripción">Carpeta de los archivos de traducción. Se crea con el primero.</td></tr>
+<tr role="row" id="no-lang"><th scope="row" role="rowheader"><a class="self" href="#no-lang"><code>--no-lang</code></a></th><td role="cell" data-label="Por defecto">desactivada</td><td role="cell" data-label="Descripción">Desactiva <code class="phrase"><span>POST</span> <span>/dx-lang</span></code>.</td></tr>
+<tr role="row" id="lang-allow-from"><th scope="row" role="rowheader"><a class="self" href="#lang-allow-from"><code class="phrase"><span>--lang-allow-from</span> <span>&lt;ip-o-cidr&gt;</span></code></a></th><td role="cell" data-label="Por defecto">ninguna</td><td role="cell" data-label="Descripción">Acepta solo estas direcciones, por ejemplo <code>192.168.1.0/24</code>. Se puede repetir. Por sí sola no da acceso desde la red.</td></tr>
+<tr role="row" id="lang-reject-proxy"><th scope="row" role="rowheader"><a class="self" href="#lang-reject-proxy"><code>--lang-reject-proxy</code></a></th><td role="cell" data-label="Por defecto">desactivada</td><td role="cell" data-label="Descripción">Rechaza las peticiones que llegan a través de un proxy, también con acceso desde la red.</td></tr>
+</tbody>
+</table>
+<h2 id="frontend-options"><a class="self" href="#frontend-options">Opciones del frontend</a></h2>
+<table role="table" class="options">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Opción</th><th scope="col" role="columnheader">Por defecto</th><th scope="col" role="columnheader">Descripción</th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row" id="frontend"><th scope="row" role="rowheader"><a class="self" href="#frontend"><code>--frontend</code></a></th><td role="cell" data-label="Por defecto">desactivada</td><td role="cell" data-label="Descripción">Agrega los <a href="../frontend-patches/">parches para el frontend</a>. Solo en <a class="option" href="#dev"><code>--dev</code></a>.</td></tr>
+<tr role="row" id="frontend-fetch-timeout"><th scope="row" role="rowheader"><a class="self" href="#frontend-fetch-timeout"><code class="phrase"><span>--frontend-fetch-timeout</span> <span>&lt;ms&gt;</span></code></a></th><td role="cell" data-label="Por defecto"><code>30000</code></td><td role="cell" data-label="Descripción">Tiempo de espera de la respuesta de un <code>fetch</code>. Requiere <a class="option" href="#frontend"><code>--frontend</code></a>.</td></tr>
+</tbody>
+</table>
+<h2 id="information"><a class="self" href="#information">Información</a></h2>
+<table role="table" class="options">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Opción</th><th scope="col" role="columnheader">Por defecto</th><th scope="col" role="columnheader">Descripción</th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row" id="help"><th scope="row" role="rowheader"><a class="self" href="#help"><code>--help</code></a></th><td role="cell" data-label="Por defecto">desactivada</td><td role="cell" data-label="Descripción">Muestra las opciones y termina.</td></tr>
+<tr role="row" id="version"><th scope="row" role="rowheader"><a class="self" href="#version"><code>--version</code></a></th><td role="cell" data-label="Por defecto">desactivada</td><td role="cell" data-label="Descripción">Muestra la versión y termina.</td></tr>
+</tbody>
+</table>
+<h2 id="paths"><a class="self" href="#paths">Rutas</a></h2>
+<p>Las rutas relativas parten del directorio actual, como en cualquier otro comando. Solo <a class="option" href="#fallback"><code>--fallback</code></a> parte de la carpeta pública, y debe estar dentro de ella.</p>
+<h2 id="invalid-values"><a class="self" href="#invalid-values">Valores no válidos</a></h2>
+<p>DX Server nunca sirve una carpeta, un puerto o un certificado distinto del que usted pidió:</p>
+<ul>
+<li><strong>Termina con el código <code>1</code></strong> cuando una opción no existe, un puerto o una dirección no es válido, no existe la carpeta de <a class="option" href="#root"><code>--root</code></a> o de <a class="option" href="#public"><code>--public</code></a> o un certificado, o dos opciones se contradicen (<a class="option" href="#dev"><code class="phrase"><span>--dev</span> <span>--prod</span></code></a>, <a class="option" href="#ssl"><code class="phrase"><span>--ssl</span> <span>--no-ssl</span></code></a>, <a class="option" href="#kill"><code class="phrase"><span>--kill</span> <span>--no-kill</span></code></a>).</li>
+<li><strong>Muestra una advertencia</strong> cuando un número no es válido (y usa el valor por defecto), cuando el archivo de <a class="option" href="#fallback"><code>--fallback</code></a> no existe (y responde con un <code>404</code> vacío) y cuando una opción no tiene efecto junto con las demás.</li>
+</ul>
+<h2 id="patterns"><a class="self" href="#patterns">Patrones</a></h2>
+<p><a class="option" href="#built-confirm-keywords"><code>--built-confirm-keywords</code></a>, <a class="option" href="#built-error-keywords"><code>--built-error-keywords</code></a> y <a class="option" href="#watch-ignore"><code>--watch-ignore</code></a> son listas de expresiones regulares separadas por comas.</p>
+<ul>
+<li>Escríbalas como texto (<code class="phrase"><span>Failed</span> <span>to</span> <span>compile</span></code>) o entre barras con indicadores (<code>/FAIL/</code>, <code class="phrase"><span>/fatal:</span> <span>\d+/i</span></code>).</li>
+<li>En las listas de la compilación, el texto sin barras no distingue mayúsculas de minúsculas, y <code>/FAIL/</code> sí. En <a class="option" href="#watch-ignore"><code>--watch-ignore</code></a>, ambos las distinguen.</li>
+<li>Una coma dentro de barras, <code>{}</code>, <code>()</code> o <code>[]</code> forma parte del patrón. En cualquier otro lugar, escriba <code>\,</code>.</li>
+<li>Las listas de la compilación aceptan los indicadores <code>d</code>, <code>i</code>, <code>m</code>, <code>s</code> y <code>u</code>. <a class="option" href="#watch-ignore"><code>--watch-ignore</code></a> ignora <code>g</code> e <code>y</code>, con una advertencia.</li>
+<li>Un patrón que no es válido se busca tal como está escrito, con una advertencia. En <a class="option" href="#watch-ignore"><code>--watch-ignore</code></a> es el nombre de un archivo o carpeta.</li>
+</ul>
+</article>
+<p class="edit">¿Hay algo incorrecto o falta algo? <a href="https://github.com/okzgn/dx-server-js/edit/main/README.es.md">Editar esta página</a></p>
+<nav class="steps" aria-label="Página anterior y siguiente">
+<a class="previous" href="../frontend-patches/"><span>Anterior</span>Parches para el frontend</a>
+<a class="next" href="../network-access/"><span>Siguiente</span>Acceso desde la red</a>
+</nav>
+</main>
+<div class="sections">
+<nav aria-label="En esta página">
+<p>En esta página</p>
+<ul>
+<li><a href="#modes">Modos</a></li>
+<li><a href="#server-options">Opciones del servidor</a></li>
+<li><a href="#files-and-caching">Archivos y caché</a></li>
+<li><a href="#https-options">Opciones de HTTPS</a></li>
+<li><a href="#watcher-options">Opciones de vigilancia</a></li>
+<li><a href="#build-ingestion-options">Opciones de lectura de la compilación</a></li>
+<li><a href="#translation-options">Opciones de traducción</a></li>
+<li><a href="#frontend-options">Opciones del frontend</a></li>
+<li><a href="#information">Información</a></li>
+<li><a href="#paths">Rutas</a></li>
+<li><a href="#invalid-values">Valores no válidos</a></li>
+<li><a href="#patterns">Patrones</a></li>
+</ul>
+</nav>
+</div>
+</div>
+<footer class="bottom">
+<p>Licencia MIT. Copyright © 2026 <a href="https://okzgn.com">OKZGN</a></p>
+<nav aria-label="Proyecto">
+<a href="../../docs/">Documentación</a>
+<a href="https://github.com/okzgn/dx-server-js">GitHub</a>
+<a href="https://www.npmjs.com/package/dx-server-js">npm</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/CHANGELOG.md">Registro de cambios</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/SECURITY.md">Seguridad</a>
+<a href="https://github.com/okzgn/dx-server-js/issues">Incidencias</a>
+</nav>
+</footer>
+</body>
+</html>

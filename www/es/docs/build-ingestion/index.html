@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<!-- Generated from README.es.md: edit that file and run "npm run docs". -->
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lectura de la compilación · DX Server</title>
+<meta name="description" content="Conecte la salida de su empaquetador a DX Server con una tubería (|). DX Server lee esa salida (build ingestion), detecta si la compilación está en curso, terminó o falló, y recarga el navegador solo cuando hay algo nuevo que ver.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DX Server">
+<meta property="og:title" content="Lectura de la compilación · DX Server">
+<meta property="og:description" content="Conecte la salida de su empaquetador a DX Server con una tubería (|). DX Server lee esa salida (build ingestion), detecta si la compilación está en curso, terminó o falló, y recarga el navegador solo cuando hay algo nuevo que ver.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="../../../docs/build-ingestion/">
+<link rel="alternate" hreflang="es" href="../../../es/docs/build-ingestion/">
+<link rel="alternate" href="index.md" type="text/markdown">
+<link rel="preload" href="../../../fonts/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../../fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../site.css">
+<script src="../../../site.js"></script>
+</head>
+<body class="docs">
+<a class="skip" href="#content">Ir al contenido</a>
+<header class="top" data-root="../../">
+<a class="brand" href="../../"><svg viewBox="0 0 26 24" width="26" height="24" aria-hidden="true"><path d="M0 0h6v24H0z"/><path d="M9.5 0h7.5l9 12-9 12H9.5l9-12z"/></svg><span><b>DX</b> Server</span></a>
+<nav aria-label="Principal">
+<a href="../../docs/" aria-current="true"><span>Documentación</span><abbr aria-hidden="true">Docs</abbr></a>
+<a href="../../docs/command-line/">Comandos</a>
+</nav>
+<a class="tool lang" href="../../../docs/build-ingestion/" hreflang="en" lang="en" title="English"><span>English</span><abbr aria-hidden="true">EN</abbr></a>
+<a class="tool github" href="https://github.com/okzgn/dx-server-js" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a>
+</header>
+<div class="bar"><button type="button" popovertarget="pages">Menú</button><span>Guías</span></div>
+<div class="columns">
+<nav id="pages" class="pages" aria-label="Documentación" popover>
+<button type="button" class="close" popovertarget="pages" popovertargetaction="hide">Cerrar</button>
+<p>Primeros pasos</p>
+<ul>
+<li><a href="../">Inicio rápido</a></li>
+<li><a href="../choose-a-setup/">Elegir una configuración</a></li>
+<li><a href="../development-and-production/">Desarrollo y producción</a></li>
+</ul>
+<p>Guías</p>
+<ul>
+<li><a href="../live-reload/">Recarga automática</a></li>
+<li><a href="#content" aria-current="page">Lectura de la compilación</a><ul class="here">
+<li><a href="#build-states">Estados de la compilación</a></li>
+<li><a href="#choose-the-patterns">Elegir los patrones</a></li>
+<li><a href="#only-the-ingestion">Solo la lectura</a></li>
+<li><a href="#details-of-the-analysis">Detalles del análisis</a></li>
+</ul></li>
+<li><a href="../watch-commands/">Comandos al cambiar archivos</a></li>
+<li><a href="../routing-and-fallback/">Enrutamiento y archivo alternativo</a></li>
+<li><a href="../custom-middleware/">Middleware personalizado</a></li>
+<li><a href="../https/">HTTPS</a></li>
+<li><a href="../translation-files/">Archivos de traducción</a></li>
+<li><a href="../frontend-patches/">Parches para el frontend</a></li>
+</ul>
+<p>Referencia</p>
+<ul>
+<li><a href="../command-line/">Línea de comandos</a></li>
+<li><a href="../network-access/">Acceso desde la red</a></li>
+<li><a href="../ports-and-processes/">Puertos y procesos</a></li>
+<li><a href="../security-headers/">Cabeceras de seguridad</a></li>
+<li><a href="../files-and-folders/">Archivos y carpetas</a></li>
+<li><a href="../troubleshooting/">Solución de problemas</a></li>
+</ul>
+<p>Proyecto</p>
+<ul>
+<li><a href="../contributing/">Cómo contribuir</a></li>
+</ul>
+<p class="version">Versión 3.1.2</p>
+</nav>
+<main id="content" tabindex="-1">
+<article>
+<div class="head">
+<p>Guías</p>
+<h1>Lectura de la compilación</h1>
+</div>
+<p>Conecte la salida de su empaquetador a DX Server con una tubería (<code>|</code>). DX Server lee esa salida (build ingestion), detecta si la compilación está en curso, terminó o falló, y recarga el navegador solo cuando hay algo nuevo que ver.</p>
+<pre class="terminal" tabindex="0"><code><span class="run"><span>npm</span> <span>run</span> <span>build:watch</span> <span>|</span> <span>npx</span> <span>dx-server-js</span> <span>--built</span></span></code></pre>
+<p>Funciona con cualquier herramienta que escriba su progreso, como Webpack, Vite, esbuild o <code>tsc</code>. La salida se sigue mostrando en su terminal, con sus colores.</p>
+<pre class="terminal" tabindex="0"><code><span>Compiling...</span>
+<span>DX</span> <span>Server</span> <span>Build</span> <span>result:</span> <span>compilation</span>
+<span>ERROR</span> <span>in</span> <span>./src/app.js:3:1</span>
+<span>DX</span> <span>Server</span> <span>Build</span> <span>result:</span> <span>error</span>
+<span>Error</span> <span>keyword</span> <span>detected:</span> <span>\bERROR\b</span></code></pre>
+<p>Un error no recarga una página que funciona: usted conserva la última versión correcta mientras lo corrige. Si el empaquetador vació la carpeta pública, el navegador muestra la línea del error hasta que <code>index.html</code> vuelva a existir.</p>
+<aside class="note tip"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6 13.5h4M6.2 11.2c0-1.7-2-2.4-2-4.9a3.8 3.8 0 0 1 7.6 0c0 2.5-2 3.2-2 4.9z"/></svg><strong>Consejo</strong><p>Una tubería solo transmite la salida estándar. Algunas herramientas, como esbuild, escriben sus errores en la salida de error estándar: una ambas con <code class="phrase"><span>npm</span> <span>run</span> <span>build:watch</span> <span>2&gt;&amp;1</span> <span>|</span> <span>npx</span> <span>dx-server-js</span> <span>--built</span></code>.</p></aside>
+<h2 id="build-states"><a class="self" href="#build-states">Estados de la compilación</a></h2>
+<table role="table">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Estado</th><th scope="col" role="columnheader">Cuándo</th><th scope="col" role="columnheader">Navegador</th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row"><th scope="row" role="rowheader"><code>compilation</code></th><td role="cell" data-label="Cuándo">Al inicio, y cuando una línea anuncia una compilación (<code>Compiling...</code>, <code class="phrase"><span>building</span> <span>for</span> <span>production...</span></code>)</td><td role="cell" data-label="Navegador">Espera</td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>built</code></th><td role="cell" data-label="Cuándo">Aparece un patrón de éxito o, si no hay ninguno definido, hay salida nueva sin errores</td><td role="cell" data-label="Navegador">Se recarga si los archivos cambiaron</td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>error</code></th><td role="cell" data-label="Cuándo">Aparece un patrón de error</td><td role="cell" data-label="Navegador">Conserva la página, o muestra el error si no hay <code>index.html</code></td></tr>
+</tbody>
+</table>
+<ul>
+<li>Los patrones de un fragmento de la salida se leen en orden: el error prevalece si está en una línea posterior a la del éxito.</li>
+<li><strong>Sin patrones de éxito</strong>, la salida que llega después de unos 1,5 segundos de silencio es una compilación nueva. No lo son los mensajes de una herramienta que solo espera, como <code class="phrase"><span>Watching</span> <span>for</span> <span>file</span> <span>changes.</span></code>.</li>
+<li><strong>Con patrones de éxito</strong>, solo un éxito o una compilación nueva ponen fin a un error. Use un texto que aparezca en todas las compilaciones correctas.</li>
+</ul>
+<h2 id="choose-the-patterns"><a class="self" href="#choose-the-patterns">Elegir los patrones</a></h2>
+<p>Por defecto, un error es la palabra <code>ERROR</code> o el texto <code class="phrase"><span>bundle</span> <span>generation</span> <span>failed</span></code>. La palabra no se busca dentro de los nombres de archivo, y <code class="phrase"><span>Found</span> <span>0</span> <span>errors.</span></code> no es un error.</p>
+<pre class="terminal" tabindex="0"><code><span class="run"><span>npm</span> <span>run</span> <span>build:watch</span> <span>|</span> <span>npx</span> <span>dx-server-js</span> <span>--built</span> <span>--built-confirm-keywords</span> <span>&quot;compiled</span> <span>successfully&quot;</span> <span>--built-error-keywords</span> <span>&quot;SyntaxError,</span> <span>Failed</span> <span>to</span> <span>compile&quot;</span></span></code></pre>
+<p>Cada lista reemplaza a la lista por defecto. Vea <a href="../command-line/#patterns">cómo se escriben los patrones</a>.</p>
+<p>Para compartir las reglas con su equipo de trabajo, guárdelas en un archivo:</p>
+<figure class="code"><figcaption>build-rules.json</figcaption><pre class="file" tabindex="0"><code>{
+  <span>&quot;error&quot;</span>: [
+    <span>&quot;/\\bERROR\\b/i&quot;</span>,
+    { <span>&quot;pattern&quot;</span>: <span>&quot;fatal: &quot;</span>, <span>&quot;literal&quot;</span>: true }
+  ],
+  <span>&quot;confirm&quot;</span>: [
+    <span>&quot;/compiled successfully/i&quot;</span>,
+    { <span>&quot;pattern&quot;</span>: <span>&quot;Found 0 errors&quot;</span>, <span>&quot;flags&quot;</span>: <span>&quot;i&quot;</span> }
+  ]
+}</code></pre></figure>
+<pre class="terminal" tabindex="0"><code><span class="run"><span>npm</span> <span>run</span> <span>build:watch</span> <span>|</span> <span>npx</span> <span>dx-server-js</span> <span>--built</span> <span>--built-config</span> <span>./build-rules.json</span></span></code></pre>
+<ul>
+<li>Cada elemento es un patrón, o un objeto con <code>pattern</code> y, opcionalmente, <code>flags</code> y <code>literal</code>. Con <code class="phrase"><span>&quot;literal&quot;:</span> <span>true</span></code>, el texto se busca tal cual.</li>
+<li><a class="option" href="../command-line/#built-config"><code>--built-config</code></a> se puede repetir: las listas se unen en orden.</li>
+<li>La lista de un archivo reemplaza a la lista por defecto, y la de la línea de comandos reemplaza a las de los archivos. Una lista vacía desactiva esa detección.</li>
+<li>Un archivo que no existe, un JSON no válido o una regla no válida impiden el inicio, con el código <code>1</code>.</li>
+</ul>
+<h2 id="only-the-ingestion"><a class="self" href="#only-the-ingestion">Solo la lectura</a></h2>
+<p><a class="option" href="../command-line/#ingest"><code>--ingest</code></a> lee la compilación y ejecuta un comando cuando cambian los archivos, sin servidor HTTP:</p>
+<pre class="terminal" tabindex="0"><code><span class="run"><span>npm</span> <span>run</span> <span>build:watch</span> <span>|</span> <span>npx</span> <span>dx-server-js</span> <span>--built</span> <span>--ingest</span> <span>--watch</span> <span>./src</span> <span>--watch-command</span> <span>&quot;npm</span> <span>run</span> <span>lint&quot;</span> <span>--shell</span></span></code></pre>
+<p>Otro servidor <a class="option" href="../command-line/#dev"><code>--dev</code></a> del mismo proyecto lee el estado que publica este proceso, así que el empaquetador y el servidor pueden ejecutarse en terminales distintas.</p>
+<h2 id="details-of-the-analysis"><a class="self" href="#details-of-the-analysis">Detalles del análisis</a></h2>
+<ul>
+<li>Los colores y otras secuencias de la terminal se eliminan antes del análisis, aunque lleguen divididos.</li>
+<li>Un patrón puede coincidir entre dos fragmentos de la salida si cabe en los últimos 256 caracteres del anterior más el nuevo. Una coincidencia que termina en una letra, un dígito o un guion bajo al final de un fragmento espera más salida, así que <code class="phrase"><span>Found</span> <span>0</span> <span>error</span></code> seguido de <code>s.</code> no es un error.</li>
+<li>El detalle del error es la línea que lo contiene, recortada alrededor de la coincidencia cuando es muy larga.</li>
+<li>La última salida se guarda en <code>dx-server/_built.tmp.stdout</code>, hasta un máximo de <a class="option" href="../command-line/#ingest-limit"><code>--ingest-limit</code></a> bytes.</li>
+<li>Cuando termina el proceso conectado por la tubería, se muestra una advertencia.</li>
+<li>Con <a class="option" href="../command-line/#prod"><code>--prod</code></a>, <a class="option" href="../command-line/#built"><code>--built</code></a> muestra la salida y registra el estado, sin recarga automática ni página de error.</li>
+</ul>
+</article>
+<p class="edit">¿Hay algo incorrecto o falta algo? <a href="https://github.com/okzgn/dx-server-js/edit/main/README.es.md">Editar esta página</a></p>
+<nav class="steps" aria-label="Página anterior y siguiente">
+<a class="previous" href="../live-reload/"><span>Anterior</span>Recarga automática</a>
+<a class="next" href="../watch-commands/"><span>Siguiente</span>Comandos al cambiar archivos</a>
+</nav>
+</main>
+<div class="sections">
+<nav aria-label="En esta página">
+<p>En esta página</p>
+<ul>
+<li><a href="#build-states">Estados de la compilación</a></li>
+<li><a href="#choose-the-patterns">Elegir los patrones</a></li>
+<li><a href="#only-the-ingestion">Solo la lectura</a></li>
+<li><a href="#details-of-the-analysis">Detalles del análisis</a></li>
+</ul>
+</nav>
+</div>
+</div>
+<footer class="bottom">
+<p>Licencia MIT. Copyright © 2026 <a href="https://okzgn.com">OKZGN</a></p>
+<nav aria-label="Proyecto">
+<a href="../../docs/">Documentación</a>
+<a href="https://github.com/okzgn/dx-server-js">GitHub</a>
+<a href="https://www.npmjs.com/package/dx-server-js">npm</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/CHANGELOG.md">Registro de cambios</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/SECURITY.md">Seguridad</a>
+<a href="https://github.com/okzgn/dx-server-js/issues">Incidencias</a>
+</nav>
+</footer>
+</body>
+</html>

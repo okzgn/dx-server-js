@@ -6,7 +6,7 @@ const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { build, docsFolder } = require('../scripts/docs');
+const { build, docsFolderOf, languages } = require('../scripts/docs');
 const { defaultPorts, limits } = require('../lib/constants');
 const { patience } = require('./helpers');
 
@@ -20,14 +20,39 @@ const filesOf = function(folder, extension){
 };
 
 describe('documentation', function(){
-    it('the pages of the site are the ones that README.md generates', function(){
-        const files = build();
-        const names = fs.readdirSync(docsFolder, { recursive: true }).map(function(name){ return name.replace(/\\/g, '/'); })
-            .filter(function(name){ return /\.\w+$/.test(name); });
-        assert.deepEqual(names.sort(), Object.keys(files).sort(), 'run "npm run docs"');
-        for(const name of names){
-            assert.ok(read(path.join(docsFolder, name)) === files[name], 'www/docs/' + name + ' is not up to date: run "npm run docs"');
+    it('the pages of the site are the ones that README.md and its translation generate', function(){
+        for(const language of languages){
+            const folder = docsFolderOf(language);
+            const files = build(language);
+            const names = fs.readdirSync(folder, { recursive: true }).map(function(name){ return name.replace(/\\/g, '/'); })
+                .filter(function(name){ return /\.\w+$/.test(name); });
+            assert.deepEqual(names.sort(), Object.keys(files).sort(), 'run "npm run docs"');
+            for(const name of names){
+                assert.ok(read(path.join(folder, name)) === files[name], path.relative(repo, path.join(folder, name)) + ' is not up to date: run "npm run docs"');
+            }
         }
+    });
+
+    it('each page has a link to the same page in the other language', function(){
+        const spanish = path.join(site, 'es');
+        const pages = filesOf(spanish, '.html').map(function(file){ return path.relative(spanish, file); });
+        const original = filesOf(site, '.html').map(function(file){ return path.relative(site, file); }).filter(function(name){ return !/^es[\\/]/.test(name); });
+        assert.deepEqual(pages.sort(), original.sort());
+        for(const name of pages){
+            for(const [from, to, language] of [[site, spanish, 'es'], [spanish, site, 'en']]){
+                const file = path.join(from, name);
+                const link = /<a class="tool lang" href="([^"]+)" hreflang="(\w+)"/.exec(read(file));
+                assert.equal(link && link[2], language, path.relative(repo, file));
+                assert.equal(path.join(path.dirname(file), link[1], 'index.html'), path.join(to, name), path.relative(repo, file));
+            }
+        }
+    });
+
+    it('README.es.md has the same options and default values as README.md', function(){
+        const rowsOf = function(name){
+            return Array.from(read(path.join(repo, name)).matchAll(/^\| `(--[a-z-]+)[^`]*` \| (.+?) \| /gm), function(match){ return [match[1]].concat(match[2].match(/`[^`]+`/g)); });
+        };
+        assert.deepEqual(rowsOf('README.es.md'), rowsOf('README.md'));
     });
 
     it('README.md describes every option of the command line, with its default value', function(){
@@ -48,8 +73,11 @@ describe('documentation', function(){
 
     it('the home page and README.md say the version of Node.js that package.json requires', function(){
         const minimum = /\d+\.\d+\.\d+/.exec(require('../package.json').engines.node)[0];
-        for(const file of [path.join(site, 'index.html'), path.join(repo, 'README.md')]){
-            assert.ok(read(file).includes('Node.js ' + minimum + ' or higher'), path.relative(repo, file) + ' does not say "Node.js ' + minimum + ' or higher"');
+        for(const [file, words] of [
+            [path.join(site, 'index.html'), ' or higher'], [path.join(repo, 'README.md'), ' or higher'],
+            [path.join(site, 'es', 'index.html'), ' o superior'], [path.join(repo, 'README.es.md'), ' o superior']
+        ]){
+            assert.ok(read(file).includes('Node.js ' + minimum + words), path.relative(repo, file) + ' does not say "Node.js ' + minimum + words + '"');
         }
     });
 
@@ -92,19 +120,21 @@ describe('documentation', function(){
     });
 
     it('the Markdown of each page can be used outside of the site', function(){
-        const pages = filesOf(docsFolder, '.html');
+        const folders = languages.map(docsFolderOf);
+        const pages = folders.flatMap(function(folder){ return filesOf(folder, '.html'); });
         for(const page of pages){
             const markdown = read(path.join(path.dirname(page), 'index.md'));
             const title = /<h1>(.+?)<\/h1>/.exec(read(page))[1];
             assert.ok(markdown.startsWith('# DX Server ' + require('../package.json').version + ': ' + title + '\n\n'), path.relative(repo, page));
+            assert.ok(markdown.trim().includes('\n'), path.relative(repo, page) + ': its Markdown only has the title');
             for(const [, url] of markdown.matchAll(/\]\(([^)]+)\)/g)){ assert.match(url, /^https:\/\//, path.relative(repo, page)); }
         }
-        assert.equal(filesOf(docsFolder, '.md').length, pages.length);
+        assert.equal(folders.flatMap(function(folder){ return filesOf(folder, '.md'); }).length, pages.length);
     });
 
     it('the form of the home page only writes options that the documentation describes', function(){
         const options = Array.from(read(path.join(site, 'home.js')).matchAll(/\badd\('([a-z-]+)',/g), function(match){ return match[1]; });
-        const described = read(path.join(docsFolder, 'command-line', 'index.html'));
+        const described = read(path.join(docsFolderOf('en'), 'command-line', 'index.html'));
         assert.ok(options.length >= 10);
         for(const option of options){ assert.ok(described.includes(' id="' + option + '"'), '--' + option); }
     });

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<!-- Generated from README.es.md: edit that file and run "npm run docs". -->
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desarrollo y producción · DX Server</title>
+<meta name="description" content="--dev es el modo por defecto. --prod es otro conjunto de valores por defecto, pensado para despliegues. No se pueden combinar.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DX Server">
+<meta property="og:title" content="Desarrollo y producción · DX Server">
+<meta property="og:description" content="--dev es el modo por defecto. --prod es otro conjunto de valores por defecto, pensado para despliegues. No se pueden combinar.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="../../../docs/development-and-production/">
+<link rel="alternate" hreflang="es" href="../../../es/docs/development-and-production/">
+<link rel="alternate" href="index.md" type="text/markdown">
+<link rel="preload" href="../../../fonts/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../../fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../site.css">
+<script src="../../../site.js"></script>
+</head>
+<body class="docs">
+<a class="skip" href="#content">Ir al contenido</a>
+<header class="top" data-root="../../">
+<a class="brand" href="../../"><svg viewBox="0 0 26 24" width="26" height="24" aria-hidden="true"><path d="M0 0h6v24H0z"/><path d="M9.5 0h7.5l9 12-9 12H9.5l9-12z"/></svg><span><b>DX</b> Server</span></a>
+<nav aria-label="Principal">
+<a href="../../docs/" aria-current="true"><span>Documentación</span><abbr aria-hidden="true">Docs</abbr></a>
+<a href="../../docs/command-line/">Comandos</a>
+</nav>
+<a class="tool lang" href="../../../docs/development-and-production/" hreflang="en" lang="en" title="English"><span>English</span><abbr aria-hidden="true">EN</abbr></a>
+<a class="tool github" href="https://github.com/okzgn/dx-server-js" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a>
+</header>
+<div class="bar"><button type="button" popovertarget="pages">Menú</button><span>Primeros pasos</span></div>
+<div class="columns">
+<nav id="pages" class="pages" aria-label="Documentación" popover>
+<button type="button" class="close" popovertarget="pages" popovertargetaction="hide">Cerrar</button>
+<p>Primeros pasos</p>
+<ul>
+<li><a href="../">Inicio rápido</a></li>
+<li><a href="../choose-a-setup/">Elegir una configuración</a></li>
+<li><a href="#content" aria-current="page">Desarrollo y producción</a><ul class="here">
+<li><a href="#run-it-in-production">Usarlo en producción</a></li>
+</ul></li>
+</ul>
+<p>Guías</p>
+<ul>
+<li><a href="../live-reload/">Recarga automática</a></li>
+<li><a href="../build-ingestion/">Lectura de la compilación</a></li>
+<li><a href="../watch-commands/">Comandos al cambiar archivos</a></li>
+<li><a href="../routing-and-fallback/">Enrutamiento y archivo alternativo</a></li>
+<li><a href="../custom-middleware/">Middleware personalizado</a></li>
+<li><a href="../https/">HTTPS</a></li>
+<li><a href="../translation-files/">Archivos de traducción</a></li>
+<li><a href="../frontend-patches/">Parches para el frontend</a></li>
+</ul>
+<p>Referencia</p>
+<ul>
+<li><a href="../command-line/">Línea de comandos</a></li>
+<li><a href="../network-access/">Acceso desde la red</a></li>
+<li><a href="../ports-and-processes/">Puertos y procesos</a></li>
+<li><a href="../security-headers/">Cabeceras de seguridad</a></li>
+<li><a href="../files-and-folders/">Archivos y carpetas</a></li>
+<li><a href="../troubleshooting/">Solución de problemas</a></li>
+</ul>
+<p>Proyecto</p>
+<ul>
+<li><a href="../contributing/">Cómo contribuir</a></li>
+</ul>
+<p class="version">Versión 3.1.2</p>
+</nav>
+<main id="content" tabindex="-1">
+<article>
+<div class="head">
+<p>Primeros pasos</p>
+<h1>Desarrollo y producción</h1>
+</div>
+<p><a class="option" href="../command-line/#dev"><code>--dev</code></a> es el modo por defecto. <a class="option" href="../command-line/#prod"><code>--prod</code></a> es otro conjunto de valores por defecto, pensado para despliegues. No se pueden combinar.</p>
+<table role="table">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader"><span class="hidden">Tema</span></th><th scope="col" role="columnheader"><a class="option" href="../command-line/#dev"><code>--dev</code></a></th><th scope="col" role="columnheader"><a class="option" href="../command-line/#prod"><code>--prod</code></a></th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row"><th scope="row" role="rowheader">Escucha en</th><td role="cell" data-label="--dev"><code>127.0.0.1</code>: solo su equipo</td><td role="cell" data-label="--prod"><code>::</code>: todas las interfaces de red</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Puerto por defecto</th><td role="cell" data-label="--dev"><code>8080</code>, u <code>8443</code> con <a class="option" href="../command-line/#ssl"><code>--ssl</code></a></td><td role="cell" data-label="--prod"><code>80</code>, o <code>443</code> con <a class="option" href="../command-line/#ssl"><code>--ssl</code></a></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Recarga automática y vigilancia de archivos</th><td role="cell" data-label="--dev">Sí</td><td role="cell" data-label="--prod">No</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Archivos estáticos</th><td role="cell" data-label="--dev">Sin caché</td><td role="cell" data-label="--prod">En caché durante un día, comprimidos con gzip</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Archivos HTML</th><td role="cell" data-label="--dev">Sin caché</td><td role="cell" data-label="--prod">Se validan de nuevo en cada petición (<code>no-cache</code> y <code>ETag</code>)</td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code class="phrase"><span>POST</span> <span>/dx-lang</span></code></th><td role="cell" data-label="--dev">Sí, solo desde su equipo</td><td role="cell" data-label="--prod">No</td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>Host</code> aceptado</th><td role="cell" data-label="--dev">Nombres locales y <a class="option" href="../command-line/#allow-host"><code>--allow-host</code></a></td><td role="cell" data-label="--prod">Cualquiera</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Sitios que pueden leer las respuestas</th><td role="cell" data-label="--dev">Los locales</td><td role="cell" data-label="--prod">Cualquiera, sin credenciales</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Cuando el puerto está ocupado</th><td role="cell" data-label="--dev">Detiene el servidor anterior del mismo proyecto</td><td role="cell" data-label="--prod">Termina con el código <code>1</code></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Abre el navegador</th><td role="cell" data-label="--dev">Sí</td><td role="cell" data-label="--prod">Solo cuando se inicia desde una terminal</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Middleware que no se puede cargar</th><td role="cell" data-label="--dev">Avisa; las peticiones continúan sin él</td><td role="cell" data-label="--prod">El servidor no se inicia</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Middleware que falla en una petición</th><td role="cell" data-label="--dev">Avisa; la petición continúa</td><td role="cell" data-label="--prod">La petición recibe un <code>500</code></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Falta <code>index.html</code></th><td role="cell" data-label="--dev">Una página que lo espera y muestra el error de compilación</td><td role="cell" data-label="--prod">El archivo de <a class="option" href="../command-line/#fallback"><code>--fallback</code></a>, o un <code>404</code> vacío</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Escribe en el disco</th><td role="cell" data-label="--dev">Archivos de estado en <code>dx-server/</code></td><td role="cell" data-label="--prod">Nada, excepto con <a class="option" href="../command-line/#built"><code>--built</code></a> o con un certificado generado</td></tr>
+</tbody>
+</table>
+<aside class="note warning"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2.5l6 10.5H2zM8 6.5v3M8 11.2v.1"/></svg><strong>Advertencia</strong><p><a class="option" href="../command-line/#dev"><code>--dev</code></a> sirve su código fuente y tiene una ruta que escribe en el disco, sin autenticación. Nunca lo exponga a una red pública: despliegue con <a class="option" href="../command-line/#prod"><code>--prod</code></a>.</p></aside>
+<h2 id="run-it-in-production"><a class="self" href="#run-it-in-production">Usarlo en producción</a></h2>
+<p><a class="option" href="../command-line/#prod"><code>--prod</code></a> usa los puertos <code>80</code> y <code>443</code>, que en Linux suelen requerir privilegios. Detrás de un proxy inverso, elija uno más alto y escuche solo en su equipo:</p>
+<pre class="terminal" tabindex="0"><code><span class="run"><span>npx</span> <span>dx-server-js</span> <span>--prod</span> <span>--port</span> <span>8080</span> <span>--network</span> <span>127.0.0.1</span></span></code></pre>
+<p>Funciona en sistemas de archivos de solo lectura. Si el sistema no tiene IPv6 y el inicio falla con <code class="phrase"><span>Server</span> <span>ADDRESS</span> <span>NOT</span> <span>AVAILABLE</span></code>, use <a class="option" href="../command-line/#network"><code class="phrase"><span>--network</span> <span>0.0.0.0</span></code></a>.</p>
+<p>Al recibir <code>SIGTERM</code> o <code>SIGINT</code> (Ctrl+C), el servidor deja de aceptar conexiones, permite que terminen las peticiones en curso y se cierra. Nunca tarda más de cinco segundos, así que es adecuado para contenedores y gestores de procesos.</p>
+</article>
+<p class="edit">¿Hay algo incorrecto o falta algo? <a href="https://github.com/okzgn/dx-server-js/edit/main/README.es.md">Editar esta página</a></p>
+<nav class="steps" aria-label="Página anterior y siguiente">
+<a class="previous" href="../choose-a-setup/"><span>Anterior</span>Elegir una configuración</a>
+<a class="next" href="../live-reload/"><span>Siguiente</span>Recarga automática</a>
+</nav>
+</main>
+<div class="sections">
+<nav aria-label="En esta página">
+<p>En esta página</p>
+<ul>
+<li><a href="#run-it-in-production">Usarlo en producción</a></li>
+</ul>
+</nav>
+</div>
+</div>
+<footer class="bottom">
+<p>Licencia MIT. Copyright © 2026 <a href="https://okzgn.com">OKZGN</a></p>
+<nav aria-label="Proyecto">
+<a href="../../docs/">Documentación</a>
+<a href="https://github.com/okzgn/dx-server-js">GitHub</a>
+<a href="https://www.npmjs.com/package/dx-server-js">npm</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/CHANGELOG.md">Registro de cambios</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/SECURITY.md">Seguridad</a>
+<a href="https://github.com/okzgn/dx-server-js/issues">Incidencias</a>
+</nav>
+</footer>
+</body>
+</html>

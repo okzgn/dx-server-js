@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DX Server</title>
+<meta name="description" content="Un servidor de desarrollo y de producción para proyectos frontend. Recarga el navegador cuando termina la compilación y avisa cuando falla.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DX Server">
+<meta property="og:title" content="DX Server: el servidor que lee su compilación">
+<meta property="og:description" content="Un servidor de desarrollo y de producción para proyectos frontend. Recarga el navegador cuando termina la compilación y avisa cuando falla.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="../">
+<link rel="alternate" hreflang="es" href="./">
+<link rel="preload" href="../fonts/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script src="../site.js"></script>
+<script src="../home.js" defer></script>
+</head>
+<body class="home">
+<a class="skip" href="#content">Ir al contenido</a>
+<header class="top" data-root="">
+<a class="brand" href="./"><svg viewBox="0 0 26 24" width="26" height="24" aria-hidden="true"><path d="M0 0h6v24H0z"/><path d="M9.5 0h7.5l9 12-9 12H9.5l9-12z"/></svg><span><b>DX</b> Server</span></a>
+<nav aria-label="Principal">
+<a href="docs/"><span>Documentación</span><abbr aria-hidden="true">Docs</abbr></a>
+<a href="docs/command-line/">Comandos</a>
+</nav>
+<a class="tool lang" href="../" hreflang="en" lang="en" title="English"><span>English</span><abbr aria-hidden="true">EN</abbr></a>
+<a class="tool github" href="https://github.com/okzgn/dx-server-js" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a>
+</header>
+
+<main id="content" tabindex="-1">
+<section class="hero">
+<h1>El servidor que lee su compilación</h1>
+<div class="intro">
+<p>DX Server sirve su proyecto, recarga el navegador cuando termina la compilación y avisa cuando falla. Con cualquier empaquetador (bundler), o sin ninguno.</p>
+<div class="actions">
+<a class="button" href="docs/">Empezar</a>
+<pre class="terminal"><code class="run">npm install -D <span>dx-server-js</span></code></pre>
+</div>
+<p class="needs">Necesita Node.js 22.22.0 o superior.</p>
+</div>
+
+<div class="bench stepped" id="bench" data-state="built">
+<div class="window shell">
+<p class="title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 4.5 6.5 8 3 11.5M8.5 12H13"/></svg>Terminal</p>
+<div class="screen" id="bench-terminal" role="log" aria-label="Terminal del ejemplo" tabindex="0"><p class="typed">npm run build:watch | npx dx-server-js --built</p>
+<p>LISTENING on port: 8080 exposed to the network: "127.0.0.1"</p>
+<p>Compiling...</p>
+<p class="server">DX Server Build result: compilation</p>
+<p>compiled successfully in 212 ms</p>
+<p class="server">DX Server Build result: built</p>
+<p class="server">/dx-update Frontend reloaded.</p></div>
+</div>
+<div class="pipe" aria-hidden="true"><i></i><svg viewBox="0 0 26 24" width="26" height="24"><path d="M0 0h6v24H0z"/><path d="M9.5 0h7.5l9 12-9 12H9.5l9-12z"/></svg><i></i></div>
+<div class="window web">
+<p class="title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2v3h-3"/></svg><span class="address">localhost:8080</span><span class="state" id="bench-state" data-state="built">built</span></p>
+<div class="screen" id="bench-page">
+<div class="app"><p class="app-title">Mi app</p><p>Versión <span id="bench-version">12</span></p><i></i><i></i><i></i></div>
+<div class="waiting" hidden><p>DX Server</p><p id="bench-reason"></p><p>( www/index.html )</p></div>
+</div>
+</div>
+<p class="caption" id="bench-caption" role="status">El empaquetador envía su salida a DX Server, y DX Server le dice al navegador cuándo recargar.</p>
+<div class="controls" id="bench-controls" hidden>
+<button type="button" data-play="save">Guardar un cambio</button>
+<button type="button" data-play="break">Romper la compilación</button>
+<button type="button" data-play="restart">Reiniciar el servidor</button>
+<label><input type="checkbox" id="bench-empties">El empaquetador vacía antes la carpeta</label>
+</div>
+</div>
+</section>
+
+<section class="command" id="command">
+<div class="heading">
+<h2>Genere su comando</h2>
+<p>No hay archivo de configuración. Describa su proyecto y copie el resultado.</p>
+</div>
+<div class="panel">
+<form id="builder" autocomplete="off" hidden>
+<fieldset>
+<legend>¿Qué quiere hacer?</legend>
+<label><input type="radio" name="mode" value="dev" checked>Desarrollar<small>La página se recarga mientras trabaja</small></label>
+<label><input type="radio" name="mode" value="prod">Servir en producción<small>Con compresión, caché y reglas estrictas</small></label>
+</fieldset>
+<fieldset id="builder-build">
+<legend>¿Cómo se compila?</legend>
+<label><input type="radio" name="build" value="none" checked>Sin compilar<small>Solo HTML, CSS y JavaScript</small></label>
+<label><input type="radio" name="build" value="pipe">Modo watch<small>Un empaquetador que vigila los cambios</small></label>
+<label><input type="radio" name="build" value="command">Un comando<small>Compila una vez y termina</small></label>
+</fieldset>
+<fieldset>
+<legend>¿Quién puede abrirlo?</legend>
+<label><input type="radio" name="network" value="machine" checked>Solo este equipo<small>La opción segura</small></label>
+<label><input type="radio" name="network" value="all">También otros dispositivos<small>Un teléfono u otro equipo</small></label>
+</fieldset>
+<div class="fields">
+<label>Carpeta que se sirve<input type="text" id="builder-public" value="www" spellcheck="false"></label>
+<label>Puerto<input type="text" id="builder-port" inputmode="numeric" placeholder="8080" aria-describedby="builder-port-error"></label>
+<p class="error" id="builder-port-error" role="alert"></p>
+<label class="check"><input type="checkbox" id="builder-ssl">HTTPS</label>
+<label class="check"><input type="checkbox" id="builder-csp">Scripts de un CDN</label>
+</div>
+</form>
+<noscript><p>El formulario necesita JavaScript. En <a href="docs/choose-a-setup/">Elegir una configuración</a> está el comando para cada tipo de proyecto.</p></noscript>
+<div class="result">
+<pre class="terminal"><code class="run" id="builder-command" aria-live="polite">npx <span>dx-server-js</span> <span>--no-bundler</span></code></pre>
+<dl id="builder-reasons"><div><dt><a href="docs/command-line/#no-bundler">--no-bundler</a></dt><dd>Recarga la página cuando cambia cualquier archivo.</dd></div></dl>
+<p>O guárdelo en su proyecto e inícielo con <code id="builder-run">npm run dev</code></p>
+<figure class="code"><figcaption>package.json</figcaption><pre class="terminal"><code id="builder-script">"scripts": {
+<span class="long">  "dev": "dx-server-js --no-bundler"
+</span>}</code></pre></figure>
+</div>
+</div>
+</section>
+
+<section class="features">
+<div class="heading">
+<h2>Qué hace</h2>
+<p>Cada parte funciona por separado. Active las que su proyecto necesite.</p>
+</div>
+<ul>
+<li><a href="docs/build-ingestion/">
+<div class="show reads" aria-hidden="true">
+<p><small>Su empaquetador escribe</small><small>DX Server lee</small><small>El navegador</small></p>
+<p><code>Compiling...</code><span class="state" data-state="compilation">compilation</span><span>espera</span></p>
+<p><code>ERROR in ./src/app.js:3:1</code><span class="state" data-state="error">error</span><span>conserva la última página correcta</span></p>
+<p><code>compiled successfully in 212 ms</code><span class="state" data-state="built">built</span><span>se recarga</span></p>
+</div>
+<h3>Lectura de la compilación</h3>
+<p>Conecte su empaquetador con una tubería. DX Server sabe si la compilación está en curso, terminó o falló, y conserva la última página correcta.</p>
+</a></li>
+<li><a href="docs/live-reload/">
+<div class="show" aria-hidden="true"><svg class="tabs" viewBox="0 0 264 148" width="264" height="148"><g><rect x="66.5" y="6.5" width="150" height="100" rx="7"/><path d="M66.5 25.5h150"/><circle cx="77" cy="16" r="2"/><circle cx="85" cy="16" r="2"/></g><g><rect x="24.5" y="32.5" width="150" height="100" rx="7"/><path d="M24.5 51.5h150"/><circle cx="35" cy="42" r="2"/><circle cx="43" cy="42" r="2"/></g><g><rect x="192.5" y="54.5" width="46" height="86" rx="9"/><path d="M209.5 62.5h12"/></g><path class="strong" d="M112 91.5a12.5 12.5 0 1 1-4-9.2M112.5 75v8h-8"/><path class="strong" d="M222 98a6.5 6.5 0 1 1-2-4.8M222.3 89v4.5h-4.5"/></svg></div>
+<h3>Recarga automática</h3>
+<p>Las pestañas abiertas se recargan cuando hay algo nuevo, también después de reiniciar el servidor.</p>
+</a></li>
+<li><a href="docs/watch-commands/">
+<div class="show" aria-hidden="true"><div class="lines"><p><b>--watch ./src</b></p><p><b>--watch-command "node build.js"</b></p><p>Watch command execution START: node build.js</p><p>Watch command stdout: node build.js &gt; Built in 38 ms</p><p>Watch command execution END: node build.js</p></div></div>
+<h3>Comandos al cambiar archivos</h3>
+<p>Ejecuta un linter o un compilador cuando cambian sus archivos, y antes detiene la ejecución anterior.</p>
+</a></li>
+<li><a href="docs/routing-and-fallback/">
+<div class="show" aria-hidden="true"><div class="routes"><p><b>/users/42</b><span>index.html</span><i>200</i></p><p><b>/about/</b><span>about/index.html</span><i>200</i></p><p><b>/logo.png</b><span>404.html</span><i>404</i></p></div></div>
+<h3>Enrutamiento</h3>
+<p>Entrega a su enrutador las rutas que le corresponden, sirve las carpetas con página propia y responde 404 cuando falta un archivo.</p>
+</a></li>
+<li><a href="docs/custom-middleware/">
+<div class="show" aria-hidden="true"><div class="lines"><p><b>module.exports</b> = function(req, res, next){</p><p>    if(req.path === '/api/user'){</p><p>        return <b>res.json({ name: 'Ada' })</b>;</p><p>    }</p><p>    next();</p><p>};</p></div></div>
+<h3>Middleware personalizado</h3>
+<p>Un archivo de Express para simular una API, usar un proxy o cambiar una cabecera. Se vuelve a cargar al guardarlo.</p>
+</a></li>
+<li><a href="docs/https/">
+<div class="show" aria-hidden="true"><div class="secure"><svg class="icon" viewBox="0 0 16 16" width="16" height="16"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>https://localhost:8443</div></div>
+<h3>HTTPS</h3>
+<p>Una opción crea el certificado. Confíe una vez en su autoridad y la advertencia del navegador desaparece.</p>
+</a></li>
+<li><a href="docs/translation-files/">
+<div class="show" aria-hidden="true"><div class="lines"><p>lang/es/navbar.json</p><p>{</p><p>  "welcome": <b>"¡Hola! Esta es mi app."</b></p><p>}</p></div></div>
+<h3>Archivos de traducción</h3>
+<p>Su propia página puede guardar sus textos en el disco mientras desarrolla, y nunca elimina una clave.</p>
+</a></li>
+<li><a href="docs/development-and-production/#run-it-in-production">
+<div class="show" aria-hidden="true"><div class="lines"><p><b>HTTP/1.1 200 OK</b></p><p>Cache-Control: public, max-age=86400</p><p>Content-Encoding: gzip</p><p>X-Content-Type-Options: nosniff</p></div></div>
+<h3>Producción</h3>
+<p>Compresión, caché, cabeceras estrictas y un cierre ordenado. Por defecto no escribe nada en el disco.</p>
+</a></li>
+</ul>
+</section>
+
+<section class="modes">
+<div class="heading">
+<h2>Dos modos, dos conjuntos de valores por defecto</h2>
+<p>El mismo comando sirve para su trabajo y para su despliegue. <a href="docs/development-and-production/">Compare todos los valores por defecto</a></p>
+</div>
+<table>
+<thead><tr><th scope="col"><span class="hidden">Tema</span></th><th scope="col"><code>--dev</code></th><th scope="col"><code>--prod</code></th></tr></thead>
+<tbody>
+<tr><th scope="row">Acceso desde</th><td>Su equipo</td><td>Todas las interfaces de red</td></tr>
+<tr><th scope="row">Puerto</th><td>8080</td><td>80</td></tr>
+<tr><th scope="row">Archivos estáticos</th><td>Sin caché</td><td>En caché durante un día, con gzip</td></tr>
+<tr><th scope="row">Si el puerto está ocupado</th><td>Reemplaza a su propio servidor anterior</td><td>No se inicia</td></tr>
+<tr><th scope="row">Si su middleware falla</th><td>Avisa y continúa</td><td>Responde 500</td></tr>
+<tr><th scope="row">Si falta index.html</th><td>Muestra el error de compilación y espera</td><td>Responde 404</td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="limits">
+<h2>Cuándo usar otra cosa</h2>
+<p>DX Server recarga la página completa. Si necesita reemplazar un módulo y conservar el estado de la página, use el servidor de desarrollo de su empaquetador. DX Server puede servir igualmente el resultado en producción.</p>
+</section>
+
+<section class="start">
+<div class="stepped">
+<h2>Pruébelo en su proyecto</h2>
+<div class="intro">
+<p>De una carpeta vacía a una página que se recarga al guardarla, en cuatro pasos.</p>
+<div class="actions">
+<a class="button" href="docs/">Inicio rápido</a>
+<pre class="terminal"><code class="run">npx <span>dx-server-js</span></code></pre>
+</div>
+</div>
+</div>
+</section>
+</main>
+
+<footer class="bottom">
+<p>Licencia MIT. Copyright © 2026 <a href="https://okzgn.com">OKZGN</a></p>
+<nav aria-label="Proyecto">
+<a href="docs/">Documentación</a>
+<a href="https://github.com/okzgn/dx-server-js">GitHub</a>
+<a href="https://www.npmjs.com/package/dx-server-js">npm</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/CHANGELOG.md">Registro de cambios</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/SECURITY.md">Seguridad</a>
+<a href="https://github.com/okzgn/dx-server-js/issues">Incidencias</a>
+</nav>
+</footer>
+</body>
+</html>

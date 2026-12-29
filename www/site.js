@@ -5,8 +5,57 @@ it. It is loaded in the <head>, so the theme is set before the first paint.
 'use strict';
 
 (function(){
+    // What the scripts write, in the language of the page.
+    const texts = {
+        en: {
+            themes: { light: 'Light', dark: 'Dark', system: 'System' },
+            theme: 'Theme',
+            changeTheme: { light: 'Light theme', dark: 'Dark theme' },
+            copy: 'Copy',
+            copied: 'Copied',
+            press: 'Press ',
+            copyPage: 'Copy page',
+            search: 'Search',
+            searchAll: 'Search the documentation',
+            move: 'Move',
+            open: 'Open',
+            close: 'Close',
+            results: 'Results',
+            loading: 'Loading…',
+            notLoaded: function(reason){ return 'The search could not be loaded (' + reason + ').'; },
+            notFound: function(search){ return 'Nothing found for “' + search + '”.'; },
+            pages: function(count){ return count + ' pages. Type an option, a file or a message of the terminal.'; },
+            found: function(count){ return count === 1 ? '1 result' : count + ' results'; },
+            filter: 'Filter the options',
+            filterExample: 'port, certificate, watch…',
+            options: function(count){ return count === 1 ? '1 option' : (count || 'No') + ' options'; }
+        },
+        es: {
+            themes: { light: 'Claro', dark: 'Oscuro', system: 'Sistema' },
+            theme: 'Tema',
+            changeTheme: { light: 'Tema claro', dark: 'Tema oscuro' },
+            copy: 'Copiar',
+            copied: 'Copiado',
+            press: 'Pulse ',
+            copyPage: 'Copiar página',
+            search: 'Buscar',
+            searchAll: 'Buscar en la documentación',
+            move: 'Mover',
+            open: 'Abrir',
+            close: 'Cerrar',
+            results: 'Resultados',
+            loading: 'Cargando…',
+            notLoaded: function(reason){ return 'No se pudo cargar la búsqueda (' + reason + ').'; },
+            notFound: function(search){ return 'No se encontró nada para «' + search + '».'; },
+            pages: function(count){ return count + ' páginas. Escriba una opción, un archivo o un mensaje de la terminal.'; },
+            found: function(count){ return count === 1 ? '1 resultado' : count + ' resultados'; },
+            filter: 'Filtrar las opciones',
+            filterExample: 'puerto, certificado, vigilar…',
+            options: function(count){ return count === 1 ? '1 opción' : (count || 'Ninguna') + (count ? ' opciones' : ' opción'); }
+        }
+    }[document.documentElement.lang];
     const themeKey = 'dx-server-theme';
-    const themes = { light: 'Light', dark: 'Dark', system: 'System' };
+    const themes = texts.themes;
     // The color that phones give to their own bars: the one of the page.
     const pageColors = { light: '#ffffff', dark: '#212121' };
     const systemIsDark = matchMedia('(prefers-color-scheme: dark)');
@@ -59,7 +108,7 @@ it. It is loaded in the <head>, so the theme is set before the first paint.
         if(!hasThemes){ return; }
         const button = create('button', { type: 'button', className: 'tool' });
         const choices = Object.keys(themes).map(function(name){ return create('input', { type: 'radio', name: 'theme', value: name, title: themes[name], ariaLabel: themes[name] }); });
-        const legend = create('legend', { className: 'hidden', textContent: 'Theme' });
+        const legend = create('legend', { className: 'hidden', textContent: texts.theme });
         footer.append(create('fieldset', { className: 'themes' }, [legend].concat(choices.map(function(choice){ return create('label', {}, [icon(choice.value), choice]); }))));
         header.append(button);
 
@@ -69,7 +118,7 @@ it. It is loaded in the <head>, so the theme is set before the first paint.
             document.documentElement.classList.add('switching');
             applyTheme();
             button.replaceChildren(icon(other));
-            button.title = themes[other] + ' theme';
+            button.title = texts.changeTheme[other];
             button.setAttribute('aria-label', button.title);
             for(const choice of choices){ choice.checked = choice.value === theme; }
             setTimeout(function(){ document.documentElement.classList.remove('switching'); }, 100);
@@ -96,8 +145,9 @@ it. It is loaded in the <head>, so the theme is set before the first paint.
         const label = button.getAttribute('aria-label');
         let timeout;
         button.addEventListener('click', async function(){
-            const message = await copy() ? 'Copied' : 'Press ' + (isMac ? '⌘C' : 'Ctrl+C');
-            button.replaceChildren(...(message === 'Copied' ? [icon('done')].concat(label ? [] : [message]) : [message]));
+            const isCopied = await copy();
+            const message = isCopied ? texts.copied : texts.press + (isMac ? '⌘C' : 'Ctrl+C');
+            button.replaceChildren(...(isCopied ? [icon('done')].concat(label ? [] : [message]) : [message]));
             if(label){ button.setAttribute('aria-label', message); }
             status.textContent = message;
             clearTimeout(timeout);
@@ -112,7 +162,7 @@ it. It is loaded in the <head>, so the theme is set before the first paint.
     // Each command or file gets a button to copy it. The text is read when it is pressed: some commands change.
     function addCopyButtons(status){
         for(const pre of document.querySelectorAll('pre')){
-            const button = create('button', { type: 'button', className: 'copy', title: 'Copy', ariaLabel: 'Copy' }, [icon('copy')]);
+            const button = create('button', { type: 'button', className: 'copy', title: texts.copy, ariaLabel: texts.copy }, [icon('copy')]);
             const caption = pre.previousElementSibling;
             if(caption && caption.tagName === 'FIGCAPTION'){ caption.append(button); }
             else {
@@ -136,7 +186,7 @@ it. It is loaded in the <head>, so the theme is set before the first paint.
     function addCopyPage(status){
         const head = document.querySelector('.head p');
         if(!head){ return; }
-        const button = create('button', { type: 'button', className: 'copy-page' }, [icon('copy'), 'Copy page']);
+        const button = create('button', { type: 'button', className: 'copy-page' }, [icon('copy'), texts.copyPage]);
         head.after(button);
         onCopy(button, status, async function(){
             const text = fetch('index.md').then(function(response){
@@ -150,8 +200,11 @@ it. It is loaded in the <head>, so the theme is set before the first paint.
         });
     }
 
+    // Without capital letters nor accents: "compilacion" finds "compilación". It keeps the length of the text.
+    function plain(text){ return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+
     // "--watch-command" and "watch command" are the same search.
-    function normalized(text){ return text.toLowerCase().replace(/-+/g, ' ').trim(); }
+    function normalized(text){ return plain(text).replace(/-+/g, ' ').trim(); }
 
     // Points of an entry for the words of a search: every word has to be in it. 0 when one is missing.
     function points(entry, words){
@@ -171,7 +224,7 @@ it. It is loaded in the <head>, so the theme is set before the first paint.
 
     // The text around the first word that was found.
     function excerpt(text, words){
-        const lower = text.toLowerCase();
+        const lower = plain(text);
         const found = words.map(function(word){ return lower.indexOf(word); }).filter(function(position){ return position !== -1; });
         const start = found.length && Math.min(...found) > 40 ? text.lastIndexOf(' ', Math.min(...found) - 20) + 1 : 0;
         return (start ? '… ' : '') + text.slice(start, start + 160);
@@ -181,38 +234,40 @@ it. It is loaded in the <head>, so the theme is set before the first paint.
     function marked(text, words){
         if(!words.length){ return [text]; }
         const escaped = words.map(function(word){ return word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); });
-        return text.split(new RegExp('(' + escaped.join('|') + ')', 'i')).map(function(part, position){
-            return position % 2 ? create('mark', { textContent: part }) : part;
+        let start = 0;
+        return plain(text).split(new RegExp('(' + escaped.join('|') + ')')).map(function(part, position){
+            const original = text.slice(start, start += part.length);
+            return position % 2 ? create('mark', { textContent: original }) : original;
         });
     }
 
     function addSearch(header, docsURL){
-        const input = create('input', { type: 'search', id: 'search', placeholder: 'Search the documentation', autocomplete: 'off', spellcheck: false });
+        const input = create('input', { type: 'search', id: 'search', placeholder: texts.searchAll, autocomplete: 'off', spellcheck: false });
         const list = create('ul', { id: 'search-results' });
         const message = create('p', { className: 'message' });
         const key = function(name){ return create('kbd', { textContent: name }); };
         const keys = create('p', { className: 'keys' }, [
-            create('span', {}, [key('↑'), key('↓'), 'Move']),
-            create('span', {}, [key('Enter'), 'Open']),
-            create('span', {}, [key('Esc'), 'Close'])
+            create('span', {}, [key('↑'), key('↓'), texts.move]),
+            create('span', {}, [key('Enter'), texts.open]),
+            create('span', {}, [key('Esc'), texts.close])
         ]);
         const dialog = create('dialog', { className: 'search' }, [input, message, list, keys]);
         const button = create('button', { type: 'button', className: 'tool finder' }, [
             icon('search'),
-            create('span', { textContent: 'Search' }),
+            create('span', { textContent: texts.search }),
             create('kbd', { textContent: isMac ? '⌘K' : 'Ctrl K' })
         ]);
         let entries;
         let selected = 0;
 
-        dialog.setAttribute('aria-label', 'Search the documentation');
-        button.setAttribute('aria-label', 'Search the documentation');
+        dialog.setAttribute('aria-label', texts.searchAll);
+        button.setAttribute('aria-label', texts.searchAll);
         button.setAttribute('aria-keyshortcuts', isMac ? 'Meta+K' : 'Control+K');
         keys.setAttribute('aria-hidden', 'true');
         message.setAttribute('role', 'status');
         list.setAttribute('role', 'listbox');
-        list.setAttribute('aria-label', 'Results');
-        for(const [name, value] of Object.entries({ role: 'combobox', 'aria-expanded': 'true', 'aria-controls': list.id, 'aria-autocomplete': 'list', 'aria-label': 'Search the documentation' })){
+        list.setAttribute('aria-label', texts.results);
+        for(const [name, value] of Object.entries({ role: 'combobox', 'aria-expanded': 'true', 'aria-controls': list.id, 'aria-autocomplete': 'list', 'aria-label': texts.searchAll })){
             input.setAttribute(name, value);
         }
 
@@ -241,9 +296,9 @@ it. It is loaded in the <head>, so the theme is set before the first paint.
                     .sort(function(a, b){ return b.points - a.points; }).slice(0, 12)
                     .map(function(result){ return result.entry; });
 
-            if(!results.length){ say('Nothing found for “' + input.value.trim() + '”.', true); }
-            else if(!words.length){ say(results.length + ' pages. Type an option, a file or a message of the terminal.', false); }
-            else { say(results.length === 1 ? '1 result' : results.length + ' results', false); }
+            if(!results.length){ say(texts.notFound(input.value.trim()), true); }
+            else if(!words.length){ say(texts.pages(results.length), false); }
+            else { say(texts.found(results.length), false); }
 
             list.replaceChildren(...results.map(function(entry, index){
                 const link = create('a', { href: docsURL + entry.url, tabIndex: -1 }, [
@@ -266,14 +321,14 @@ it. It is loaded in the <head>, so the theme is set before the first paint.
             dialog.showModal();
             input.select();
             if(!entries){
-                say('Loading…', true);
+                say(texts.loading, true);
                 try {
                     const response = await fetch(docsURL + 'search.json');
                     if(!response.ok){ throw new Error('status ' + response.status); }
                     entries = await response.json();
                 }
                 catch(e){
-                    say('The search could not be loaded (' + e.message + ').', true);
+                    say(texts.notLoaded(e.message), true);
                     return;
                 }
             }
@@ -307,12 +362,12 @@ it. It is loaded in the <head>, so the theme is set before the first paint.
         const tables = Array.from(document.querySelectorAll('table.options'));
         if(!tables.length){ return; }
 
-        const input = create('input', { type: 'search', id: 'filter', placeholder: 'port, certificate, watch…', autocomplete: 'off', spellcheck: false });
+        const input = create('input', { type: 'search', id: 'filter', placeholder: texts.filterExample, autocomplete: 'off', spellcheck: false });
         const message = create('p', { hidden: true });
         message.setAttribute('role', 'status');
         const article = document.querySelector('article');
         const first = tables[0].previousElementSibling;
-        article.insertBefore(create('div', { className: 'filter' }, [create('label', {}, ['Filter the options', input]), message]), first);
+        article.insertBefore(create('div', { className: 'filter' }, [create('label', {}, [texts.filter, input]), message]), first);
 
         // What is after a heading, until the next one, belongs to it.
         const sections = [];
@@ -322,12 +377,12 @@ it. It is loaded in the <head>, so the theme is set before the first paint.
         }
 
         input.addEventListener('input', function(){
-            const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+            const words = plain(input.value).split(/\s+/).filter(Boolean);
             let count = 0;
             for(const section of sections){
                 const rows = section.flatMap(function(element){ return Array.from(element.querySelectorAll('tr[id]')); });
                 for(const row of rows){
-                    const text = row.textContent.toLowerCase();
+                    const text = plain(row.textContent);
                     row.hidden = !words.every(function(word){ return text.includes(word); });
                     if(!row.hidden){ count++; }
                 }
@@ -335,7 +390,7 @@ it. It is loaded in the <head>, so the theme is set before the first paint.
                 for(const element of section){ element.hidden = isEmpty; }
             }
             message.hidden = !words.length;
-            message.textContent = count === 1 ? '1 option' : (count || 'No') + ' options';
+            message.textContent = texts.options(count);
         });
         input.addEventListener('keydown', function(event){
             if(event.key === 'Escape' && input.value){
@@ -353,6 +408,13 @@ it. It is loaded in the <head>, so the theme is set before the first paint.
                 target.scrollIntoView();
             }
         });
+    }
+
+    // The sections have the same ids in every language: the link to the other one leads to the same section.
+    function addLanguage(link){
+        const update = function(){ link.hash = location.hash; };
+        addEventListener('hashchange', update);
+        update();
     }
 
     // Marks the section that is being read, in "On this page" and in the list of pages of the screens without room for it.
@@ -390,6 +452,7 @@ it. It is loaded in the <head>, so the theme is set before the first paint.
         document.body.append(status);
 
         addSearch(header, header.dataset.root + 'docs/');
+        addLanguage(header.querySelector('.lang'));
         addThemes(header, document.querySelector('.bottom'));
         addCopyButtons(status);
         addCopyPage(status);

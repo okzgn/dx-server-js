@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<!-- Generated from README.es.md: edit that file and run "npm run docs". -->
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cabeceras de seguridad · DX Server</title>
+<meta name="description" content="DX Server envía las cabeceras de helmet en ambos modos. La que usted notará es Content-Security-Policy (CSP), que decide qué puede cargar su página.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DX Server">
+<meta property="og:title" content="Cabeceras de seguridad · DX Server">
+<meta property="og:description" content="DX Server envía las cabeceras de helmet en ambos modos. La que usted notará es Content-Security-Policy (CSP), que decide qué puede cargar su página.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="../../../docs/security-headers/">
+<link rel="alternate" hreflang="es" href="../../../es/docs/security-headers/">
+<link rel="alternate" href="index.md" type="text/markdown">
+<link rel="preload" href="../../../fonts/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../../fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../site.css">
+<script src="../../../site.js"></script>
+</head>
+<body class="docs">
+<a class="skip" href="#content">Ir al contenido</a>
+<header class="top" data-root="../../">
+<a class="brand" href="../../"><svg viewBox="0 0 26 24" width="26" height="24" aria-hidden="true"><path d="M0 0h6v24H0z"/><path d="M9.5 0h7.5l9 12-9 12H9.5l9-12z"/></svg><span><b>DX</b> Server</span></a>
+<nav aria-label="Principal">
+<a href="../../docs/" aria-current="true"><span>Documentación</span><abbr aria-hidden="true">Docs</abbr></a>
+<a href="../../docs/command-line/">Comandos</a>
+</nav>
+<a class="tool lang" href="../../../docs/security-headers/" hreflang="en" lang="en" title="English"><span>English</span><abbr aria-hidden="true">EN</abbr></a>
+<a class="tool github" href="https://github.com/okzgn/dx-server-js" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a>
+</header>
+<div class="bar"><button type="button" popovertarget="pages">Menú</button><span>Referencia</span></div>
+<div class="columns">
+<nav id="pages" class="pages" aria-label="Documentación" popover>
+<button type="button" class="close" popovertarget="pages" popovertargetaction="hide">Cerrar</button>
+<p>Primeros pasos</p>
+<ul>
+<li><a href="../">Inicio rápido</a></li>
+<li><a href="../choose-a-setup/">Elegir una configuración</a></li>
+<li><a href="../development-and-production/">Desarrollo y producción</a></li>
+</ul>
+<p>Guías</p>
+<ul>
+<li><a href="../live-reload/">Recarga automática</a></li>
+<li><a href="../build-ingestion/">Lectura de la compilación</a></li>
+<li><a href="../watch-commands/">Comandos al cambiar archivos</a></li>
+<li><a href="../routing-and-fallback/">Enrutamiento y archivo alternativo</a></li>
+<li><a href="../custom-middleware/">Middleware personalizado</a></li>
+<li><a href="../https/">HTTPS</a></li>
+<li><a href="../translation-files/">Archivos de traducción</a></li>
+<li><a href="../frontend-patches/">Parches para el frontend</a></li>
+</ul>
+<p>Referencia</p>
+<ul>
+<li><a href="../command-line/">Línea de comandos</a></li>
+<li><a href="../network-access/">Acceso desde la red</a></li>
+<li><a href="../ports-and-processes/">Puertos y procesos</a></li>
+<li><a href="#content" aria-current="page">Cabeceras de seguridad</a><ul class="here">
+<li><a href="#when-something-is-blocked">Cuando algo se bloquea</a></li>
+<li><a href="#the-complete-policy">La política completa</a></li>
+<li><a href="#the-other-headers">Las demás cabeceras</a></li>
+</ul></li>
+<li><a href="../files-and-folders/">Archivos y carpetas</a></li>
+<li><a href="../troubleshooting/">Solución de problemas</a></li>
+</ul>
+<p>Proyecto</p>
+<ul>
+<li><a href="../contributing/">Cómo contribuir</a></li>
+</ul>
+<p class="version">Versión 3.1.2</p>
+</nav>
+<main id="content" tabindex="-1">
+<article>
+<div class="head">
+<p>Referencia</p>
+<h1>Cabeceras de seguridad</h1>
+</div>
+<p>DX Server envía las cabeceras de <a href="https://helmetjs.github.io/">helmet</a> en ambos modos. La que usted notará es <code>Content-Security-Policy</code> (CSP), que decide qué puede cargar su página.</p>
+<table role="table">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Su página quiere</th><th scope="col" role="columnheader"><a class="option" href="../command-line/#dev"><code>--dev</code></a></th><th scope="col" role="columnheader"><a class="option" href="../command-line/#prod"><code>--prod</code></a></th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row"><th scope="row" role="rowheader">Ejecutar un <code>&lt;script&gt;</code> incrustado en el HTML</th><td role="cell" data-label="--dev">Permitido</td><td role="cell" data-label="--prod"><strong>Bloqueado</strong></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Ejecutar un script de un CDN</th><td role="cell" data-label="--dev"><strong>Bloqueado</strong></td><td role="cell" data-label="--prod"><strong>Bloqueado</strong></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Usar <code>eval</code></th><td role="cell" data-label="--dev"><strong>Bloqueado</strong></td><td role="cell" data-label="--prod"><strong>Bloqueado</strong></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Usar <code>onclick=&quot;...&quot;</code> en el HTML</th><td role="cell" data-label="--dev"><strong>Bloqueado</strong></td><td role="cell" data-label="--prod"><strong>Bloqueado</strong></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Usar estilos incrustados en el HTML</th><td role="cell" data-label="--dev">Permitido</td><td role="cell" data-label="--prod">Permitido</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Cargar una hoja de estilos de un CDN (Google Fonts)</th><td role="cell" data-label="--dev"><strong>Bloqueado</strong></td><td role="cell" data-label="--prod">Permitido con HTTPS</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Cargar fuentes de otro sitio</th><td role="cell" data-label="--dev">Permitido con HTTPS</td><td role="cell" data-label="--prod">Permitido con HTTPS</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Mostrar imágenes de otro sitio</th><td role="cell" data-label="--dev"><strong>Bloqueado</strong></td><td role="cell" data-label="--prod"><strong>Bloqueado</strong></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Mostrar imágenes <code>data:</code></th><td role="cell" data-label="--dev">Permitido</td><td role="cell" data-label="--prod">Permitido</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Mostrar imágenes <code>blob:</code></th><td role="cell" data-label="--dev">Permitido</td><td role="cell" data-label="--prod"><strong>Bloqueado</strong></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Llamar a una API de otro origen</th><td role="cell" data-label="--dev">Permitido</td><td role="cell" data-label="--prod"><strong>Bloqueado</strong></td></tr>
+</tbody>
+</table>
+<h2 id="when-something-is-blocked"><a class="self" href="#when-something-is-blocked">Cuando algo se bloquea</a></h2>
+<p>La consola del navegador dice <code class="phrase"><span>violates</span> <span>the</span> <span>following</span> <span>Content</span> <span>Security</span> <span>Policy</span> <span>directive</span></code>. Usted puede:</p>
+<ul>
+<li>Mover los scripts incrustados a archivos, y servir las bibliotecas desde su carpeta pública.</li>
+<li><a href="../custom-middleware/#proxy-an-api">Usar un proxy hacia la API</a>, para que tenga el mismo origen.</li>
+<li>Con Webpack, elegir un <code>devtool</code> sin <code>eval</code>, como <code>source-map</code>.</li>
+<li>Usar <a class="option" href="../command-line/#no-csp"><code>--no-csp</code></a>, que quita esta cabecera y conserva las demás.</li>
+</ul>
+<p>Para tener su propia política, use <a class="option" href="../command-line/#no-csp"><code>--no-csp</code></a> y defina la cabecera en su <a href="../custom-middleware/">middleware</a>:</p>
+<figure class="code"><figcaption>dx-server.middleware.js</figcaption><pre class="file" tabindex="0"><code><b>const</b> policy = <span>&quot;default-src 'self'; script-src 'self' https://cdn.example.com&quot;</span>;
+
+<b>module</b>.exports = <b>function</b>(req, res, next){
+    res.setHeader(<span>'Content-Security-Policy'</span>, policy);
+    next();
+};</code></pre></figure>
+<h2 id="the-complete-policy"><a class="self" href="#the-complete-policy">La política completa</a></h2>
+<table role="table">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Directiva</th><th scope="col" role="columnheader"><a class="option" href="../command-line/#dev"><code>--dev</code></a></th><th scope="col" role="columnheader"><a class="option" href="../command-line/#prod"><code>--prod</code></a></th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row"><th scope="row" role="rowheader"><code>default-src</code></th><td role="cell" data-label="--dev"><code>'self'</code></td><td role="cell" data-label="--prod"><code>'self'</code></td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>script-src</code></th><td role="cell" data-label="--dev"><code class="phrase"><span>'self'</span> <span>'unsafe-inline'</span></code></td><td role="cell" data-label="--prod"><code>'self'</code></td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>script-src-attr</code></th><td role="cell" data-label="--dev"><code>'none'</code></td><td role="cell" data-label="--prod"><code>'none'</code></td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>style-src</code></th><td role="cell" data-label="--dev"><code class="phrase"><span>'self'</span> <span>'unsafe-inline'</span></code></td><td role="cell" data-label="--prod"><code class="phrase"><span>'self'</span> <span>https:</span> <span>'unsafe-inline'</span></code></td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>img-src</code></th><td role="cell" data-label="--dev"><code class="phrase"><span>'self'</span> <span>data:</span> <span>blob:</span></code></td><td role="cell" data-label="--prod"><code class="phrase"><span>'self'</span> <span>data:</span></code></td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>font-src</code></th><td role="cell" data-label="--dev"><code class="phrase"><span>'self'</span> <span>https:</span> <span>data:</span></code></td><td role="cell" data-label="--prod"><code class="phrase"><span>'self'</span> <span>https:</span> <span>data:</span></code></td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>connect-src</code></th><td role="cell" data-label="--dev"><code class="phrase"><span>'self'</span> <span>*</span></code></td><td role="cell" data-label="--prod"><code>'self'</code>, por <code>default-src</code></td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>object-src</code></th><td role="cell" data-label="--dev"><code>'none'</code></td><td role="cell" data-label="--prod"><code>'none'</code></td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>base-uri</code>, <code>form-action</code>, <code>frame-ancestors</code></th><td role="cell" data-label="--dev"><code>'self'</code></td><td role="cell" data-label="--prod"><code>'self'</code></td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>upgrade-insecure-requests</code></th><td role="cell" data-label="--dev">Con <a class="option" href="../command-line/#ssl"><code>--ssl</code></a></td><td role="cell" data-label="--prod">Con <a class="option" href="../command-line/#ssl"><code>--ssl</code></a></td></tr>
+</tbody>
+</table>
+<h2 id="the-other-headers"><a class="self" href="#the-other-headers">Las demás cabeceras</a></h2>
+<p>Se envían en ambos modos, también con <a class="option" href="../command-line/#no-csp"><code>--no-csp</code></a>:</p>
+<ul>
+<li><code class="phrase"><span>Cross-Origin-Resource-Policy:</span> <span>same-origin</span></code>: otros sitios no pueden incluir sus archivos con <code>&lt;img&gt;</code> o <code>&lt;script&gt;</code>.</li>
+<li><code class="phrase"><span>Cross-Origin-Opener-Policy:</span> <span>same-origin</span></code></li>
+<li><code class="phrase"><span>X-Frame-Options:</span> <span>SAMEORIGIN</span></code></li>
+<li><code class="phrase"><span>X-Content-Type-Options:</span> <span>nosniff</span></code></li>
+<li><code class="phrase"><span>Referrer-Policy:</span> <span>no-referrer</span></code></li>
+<li><code class="phrase"><span>Origin-Agent-Cluster:</span> <span>?1</span></code></li>
+</ul>
+<p><code>Strict-Transport-Security</code> solo se envía con <a class="option" href="../command-line/#prod"><code class="phrase"><span>--prod</span> <span>--ssl</span></code></a> y su propio certificado.</p>
+</article>
+<p class="edit">¿Hay algo incorrecto o falta algo? <a href="https://github.com/okzgn/dx-server-js/edit/main/README.es.md">Editar esta página</a></p>
+<nav class="steps" aria-label="Página anterior y siguiente">
+<a class="previous" href="../ports-and-processes/"><span>Anterior</span>Puertos y procesos</a>
+<a class="next" href="../files-and-folders/"><span>Siguiente</span>Archivos y carpetas</a>
+</nav>
+</main>
+<div class="sections">
+<nav aria-label="En esta página">
+<p>En esta página</p>
+<ul>
+<li><a href="#when-something-is-blocked">Cuando algo se bloquea</a></li>
+<li><a href="#the-complete-policy">La política completa</a></li>
+<li><a href="#the-other-headers">Las demás cabeceras</a></li>
+</ul>
+</nav>
+</div>
+</div>
+<footer class="bottom">
+<p>Licencia MIT. Copyright © 2026 <a href="https://okzgn.com">OKZGN</a></p>
+<nav aria-label="Proyecto">
+<a href="../../docs/">Documentación</a>
+<a href="https://github.com/okzgn/dx-server-js">GitHub</a>
+<a href="https://www.npmjs.com/package/dx-server-js">npm</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/CHANGELOG.md">Registro de cambios</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/SECURITY.md">Seguridad</a>
+<a href="https://github.com/okzgn/dx-server-js/issues">Incidencias</a>
+</nav>
+</footer>
+</body>
+</html>

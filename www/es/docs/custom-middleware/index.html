@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<!-- Generated from README.es.md: edit that file and run "npm run docs". -->
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Middleware personalizado · DX Server</title>
+<meta name="description" content="Cree dx-server.middleware.js en la raíz de su proyecto. Es un middleware de Express que recibe cada petición antes que los archivos.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DX Server">
+<meta property="og:title" content="Middleware personalizado · DX Server">
+<meta property="og:description" content="Cree dx-server.middleware.js en la raíz de su proyecto. Es un middleware de Express que recibe cada petición antes que los archivos.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="../../../docs/custom-middleware/">
+<link rel="alternate" hreflang="es" href="../../../es/docs/custom-middleware/">
+<link rel="alternate" href="index.md" type="text/markdown">
+<link rel="preload" href="../../../fonts/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../../fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../site.css">
+<script src="../../../site.js"></script>
+</head>
+<body class="docs">
+<a class="skip" href="#content">Ir al contenido</a>
+<header class="top" data-root="../../">
+<a class="brand" href="../../"><svg viewBox="0 0 26 24" width="26" height="24" aria-hidden="true"><path d="M0 0h6v24H0z"/><path d="M9.5 0h7.5l9 12-9 12H9.5l9-12z"/></svg><span><b>DX</b> Server</span></a>
+<nav aria-label="Principal">
+<a href="../../docs/" aria-current="true"><span>Documentación</span><abbr aria-hidden="true">Docs</abbr></a>
+<a href="../../docs/command-line/">Comandos</a>
+</nav>
+<a class="tool lang" href="../../../docs/custom-middleware/" hreflang="en" lang="en" title="English"><span>English</span><abbr aria-hidden="true">EN</abbr></a>
+<a class="tool github" href="https://github.com/okzgn/dx-server-js" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a>
+</header>
+<div class="bar"><button type="button" popovertarget="pages">Menú</button><span>Guías</span></div>
+<div class="columns">
+<nav id="pages" class="pages" aria-label="Documentación" popover>
+<button type="button" class="close" popovertarget="pages" popovertargetaction="hide">Cerrar</button>
+<p>Primeros pasos</p>
+<ul>
+<li><a href="../">Inicio rápido</a></li>
+<li><a href="../choose-a-setup/">Elegir una configuración</a></li>
+<li><a href="../development-and-production/">Desarrollo y producción</a></li>
+</ul>
+<p>Guías</p>
+<ul>
+<li><a href="../live-reload/">Recarga automática</a></li>
+<li><a href="../build-ingestion/">Lectura de la compilación</a></li>
+<li><a href="../watch-commands/">Comandos al cambiar archivos</a></li>
+<li><a href="../routing-and-fallback/">Enrutamiento y archivo alternativo</a></li>
+<li><a href="#content" aria-current="page">Middleware personalizado</a><ul class="here">
+<li><a href="#proxy-an-api">Proxy hacia una API</a></li>
+<li><a href="#change-a-header">Cambiar una cabecera</a></li>
+<li><a href="#es-modules">Módulos ES</a></li>
+<li><a href="#errors">Errores</a></li>
+<li><a href="#options-requests">Peticiones <code>OPTIONS</code></a></li>
+<li><a href="#reserved-paths">Rutas reservadas</a></li>
+</ul></li>
+<li><a href="../https/">HTTPS</a></li>
+<li><a href="../translation-files/">Archivos de traducción</a></li>
+<li><a href="../frontend-patches/">Parches para el frontend</a></li>
+</ul>
+<p>Referencia</p>
+<ul>
+<li><a href="../command-line/">Línea de comandos</a></li>
+<li><a href="../network-access/">Acceso desde la red</a></li>
+<li><a href="../ports-and-processes/">Puertos y procesos</a></li>
+<li><a href="../security-headers/">Cabeceras de seguridad</a></li>
+<li><a href="../files-and-folders/">Archivos y carpetas</a></li>
+<li><a href="../troubleshooting/">Solución de problemas</a></li>
+</ul>
+<p>Proyecto</p>
+<ul>
+<li><a href="../contributing/">Cómo contribuir</a></li>
+</ul>
+<p class="version">Versión 3.1.2</p>
+</nav>
+<main id="content" tabindex="-1">
+<article>
+<div class="head">
+<p>Guías</p>
+<h1>Middleware personalizado</h1>
+</div>
+<p>Cree <code>dx-server.middleware.js</code> en la raíz de su proyecto. Es un middleware de Express que recibe cada petición antes que los archivos:</p>
+<figure class="code"><figcaption>dx-server.middleware.js</figcaption><pre class="file" tabindex="0"><code><b>module</b>.exports = <b>function</b>(req, res, next){
+    <b>if</b>(req.path === <span>'/api/user'</span>){
+        <b>return</b> res.json({ name: <span>'Ada'</span> });
+    }
+    next();
+};</code></pre></figure>
+<p>En <a class="option" href="../command-line/#dev"><code>--dev</code></a> puede crear, editar o eliminar el archivo sin reiniciar el servidor. Entre un cambio y otro, el módulo sigue cargado, así que sus variables conservan sus valores, igual que en <a class="option" href="../command-line/#prod"><code>--prod</code></a>. Los módulos que este requiere no se vuelven a cargar.</p>
+<h2 id="proxy-an-api"><a class="self" href="#proxy-an-api">Proxy hacia una API</a></h2>
+<p>Su página y su API comparten el origen, así que no hay que configurar CORS:</p>
+<figure class="code"><figcaption>dx-server.middleware.js</figcaption><pre class="file" tabindex="0"><code><b>const</b> http = require(<span>'http'</span>);
+
+<b>module</b>.exports = <b>function</b>(req, res, next){
+    <b>if</b>(!req.path.startsWith(<span>'/api/'</span>)){ <b>return</b> next(); }
+
+    <b>const</b> request = http.request({
+        host: <span>'127.0.0.1'</span>,
+        port: 4000,
+        method: req.method,
+        path: req.url,
+        headers: req.headers
+    }, <b>function</b>(response){
+        res.writeHead(response.statusCode, response.headers);
+        response.pipe(res);
+    });
+    request.on(<span>'error'</span>, <b>function</b>(){ res.status(502).end(); });
+    req.pipe(request);
+};</code></pre></figure>
+<p>El contenido de las peticiones llega a su middleware sin procesar, así que puede transmitirlo a medida que llega. Para leer JSON, instale Express en su proyecto y use <code>express.json()</code>.</p>
+<h2 id="change-a-header"><a class="self" href="#change-a-header">Cambiar una cabecera</a></h2>
+<figure class="code"><figcaption>dx-server.middleware.js</figcaption><pre class="file" tabindex="0"><code><b>module</b>.exports = <b>function</b>(req, res, next){
+    res.setHeader(<span>'X-Robots-Tag'</span>, <span>'noindex'</span>);
+    next();
+};</code></pre></figure>
+<p><code>res.setHeader</code> también reemplaza cualquiera de las <a href="../security-headers/">cabeceras de seguridad</a>.</p>
+<h2 id="es-modules"><a class="self" href="#es-modules">Módulos ES</a></h2>
+<p>Use <code class="phrase"><span>export</span> <span>default</span></code> en un proyecto con <code class="phrase"><span>&quot;type&quot;:</span> <span>&quot;module&quot;</span></code>:</p>
+<figure class="code"><figcaption>dx-server.middleware.js</figcaption><pre class="file" tabindex="0"><code><b>export</b> <b>default</b> <b>function</b>(req, res, next){
+    next();
+}</code></pre></figure>
+<p>O fije el formato con la extensión: <code>dx-server.middleware.cjs</code> o <code>dx-server.middleware.mjs</code>. Se carga el primer archivo que exista, en este orden: <code>.js</code>, <code>.cjs</code>, <code>.mjs</code>.</p>
+<h2 id="errors"><a class="self" href="#errors">Errores</a></h2>
+<table role="table">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader"><span class="hidden">Tema</span></th><th scope="col" role="columnheader"><a class="option" href="../command-line/#dev"><code>--dev</code></a></th><th scope="col" role="columnheader"><a class="option" href="../command-line/#prod"><code>--prod</code></a></th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row"><th scope="row" role="rowheader">El archivo no se puede cargar</th><td role="cell" data-label="--dev">Avisa una vez; las peticiones continúan sin él hasta que lo corrija</td><td role="cell" data-label="--prod">El servidor termina con el código <code>1</code></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Lanza un error, o su promesa se rechaza</th><td role="cell" data-label="--dev">Avisa; la petición continúa</td><td role="cell" data-label="--prod">La petición recibe un <code>500</code> y nunca continúa</td></tr>
+</tbody>
+</table>
+<p><a class="option" href="../command-line/#prod"><code>--prod</code></a> es estricto porque su middleware puede ser lo que protege una página. El navegador solo recibe el código de estado de un error, nunca su mensaje ni su traza: ambos se muestran en su terminal.</p>
+<h2 id="options-requests"><a class="self" href="#options-requests">Peticiones <code>OPTIONS</code></a></h2>
+<p>Su middleware también las recibe, incluidas las peticiones previas de CORS (preflight). Una petición previa que usted pasa a <code>next()</code> se responde con <code>204</code>. Si su middleware pide credenciales, deje pasar <code>OPTIONS</code>: los navegadores envían las peticiones previas sin ellas.</p>
+<h2 id="reserved-paths"><a class="self" href="#reserved-paths">Rutas reservadas</a></h2>
+<p>Estas rutas pertenecen a DX Server y no llegan a su middleware mientras están activas:</p>
+<table role="table">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Ruta</th><th scope="col" role="columnheader">Método</th><th scope="col" role="columnheader">Activa en</th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row"><th scope="row" role="rowheader"><code>/dx-client.js</code></th><td role="cell" data-label="Método"><code>GET</code></td><td role="cell" data-label="Activa en"><a class="option" href="../command-line/#dev"><code>--dev</code></a> y <a class="option" href="../command-line/#prod"><code>--prod</code></a> (en <a class="option" href="../command-line/#prod"><code>--prod</code></a> es un script vacío)</td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>/dx-update</code></th><td role="cell" data-label="Método"><code>GET</code></td><td role="cell" data-label="Activa en"><a class="option" href="../command-line/#dev"><code>--dev</code></a></td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>/dx-start-update</code></th><td role="cell" data-label="Método"><code>GET</code></td><td role="cell" data-label="Activa en"><a class="option" href="../command-line/#dev"><code>--dev</code></a></td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>/dx-lang</code></th><td role="cell" data-label="Método"><code>POST</code></td><td role="cell" data-label="Activa en"><a class="option" href="../command-line/#dev"><code>--dev</code></a>, salvo con <a class="option" href="../command-line/#no-lang"><code>--no-lang</code></a></td></tr>
+</tbody>
+</table>
+<p>Con otro modo o método son rutas normales, pero <a class="option" href="../command-line/#cors"><code>--cors</code></a> nunca se les aplica.</p>
+</article>
+<p class="edit">¿Hay algo incorrecto o falta algo? <a href="https://github.com/okzgn/dx-server-js/edit/main/README.es.md">Editar esta página</a></p>
+<nav class="steps" aria-label="Página anterior y siguiente">
+<a class="previous" href="../routing-and-fallback/"><span>Anterior</span>Enrutamiento y archivo alternativo</a>
+<a class="next" href="../https/"><span>Siguiente</span>HTTPS</a>
+</nav>
+</main>
+<div class="sections">
+<nav aria-label="En esta página">
+<p>En esta página</p>
+<ul>
+<li><a href="#proxy-an-api">Proxy hacia una API</a></li>
+<li><a href="#change-a-header">Cambiar una cabecera</a></li>
+<li><a href="#es-modules">Módulos ES</a></li>
+<li><a href="#errors">Errores</a></li>
+<li><a href="#options-requests">Peticiones <code>OPTIONS</code></a></li>
+<li><a href="#reserved-paths">Rutas reservadas</a></li>
+</ul>
+</nav>
+</div>
+</div>
+<footer class="bottom">
+<p>Licencia MIT. Copyright © 2026 <a href="https://okzgn.com">OKZGN</a></p>
+<nav aria-label="Proyecto">
+<a href="../../docs/">Documentación</a>
+<a href="https://github.com/okzgn/dx-server-js">GitHub</a>
+<a href="https://www.npmjs.com/package/dx-server-js">npm</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/CHANGELOG.md">Registro de cambios</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/SECURITY.md">Seguridad</a>
+<a href="https://github.com/okzgn/dx-server-js/issues">Incidencias</a>
+</nav>
+</footer>
+</body>
+</html>

@@ -13,7 +13,7 @@ npm test
 *   `test/` has unit tests and tests that start real servers on free ports. `DX_SERVER_BIN` runs them against another build of DX Server.
 *   `www/` is the documentation site. `node bin/index.js --no-bundler` opens it. The typefaces of `www/fonts/` have their own license, next to them.
 
-**This file is the source of the documentation.** The pages of `www/docs/` are generated from it: after editing it, run `npm run docs` and commit the result. A test fails if you forget it. The first line of a code block can have the name of its file after the language, such as `json package.json`.
+**This file is the source of the documentation**, and `README.es.md` is the one of its Spanish translation, with the same headings in the same order. The pages of `www/docs/` and `www/es/docs/` are generated from them: after editing one, update the other, run `npm run docs` and commit the result. A test fails if you forget it. The first line of a code block can have the name of its file after the language, such as `json package.json`.
 
 The tests run on Linux, Windows and macOS, with Node.js 22.22, 24 and 26, in each push and pull request.
 

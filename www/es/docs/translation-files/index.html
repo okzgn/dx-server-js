@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<!-- Generated from README.es.md: edit that file and run "npm run docs". -->
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Archivos de traducción · DX Server</title>
+<meta name="description" content="En --dev, su página puede guardar sus propios archivos de traducción. Es útil para editar los textos en la misma página, o para crear un pequeño panel de traducción.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DX Server">
+<meta property="og:title" content="Archivos de traducción · DX Server">
+<meta property="og:description" content="En --dev, su página puede guardar sus propios archivos de traducción. Es útil para editar los textos en la misma página, o para crear un pequeño panel de traducción.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="../../../docs/translation-files/">
+<link rel="alternate" hreflang="es" href="../../../es/docs/translation-files/">
+<link rel="alternate" href="index.md" type="text/markdown">
+<link rel="preload" href="../../../fonts/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../../fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../site.css">
+<script src="../../../site.js"></script>
+</head>
+<body class="docs">
+<a class="skip" href="#content">Ir al contenido</a>
+<header class="top" data-root="../../">
+<a class="brand" href="../../"><svg viewBox="0 0 26 24" width="26" height="24" aria-hidden="true"><path d="M0 0h6v24H0z"/><path d="M9.5 0h7.5l9 12-9 12H9.5l9-12z"/></svg><span><b>DX</b> Server</span></a>
+<nav aria-label="Principal">
+<a href="../../docs/" aria-current="true"><span>Documentación</span><abbr aria-hidden="true">Docs</abbr></a>
+<a href="../../docs/command-line/">Comandos</a>
+</nav>
+<a class="tool lang" href="../../../docs/translation-files/" hreflang="en" lang="en" title="English"><span>English</span><abbr aria-hidden="true">EN</abbr></a>
+<a class="tool github" href="https://github.com/okzgn/dx-server-js" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a>
+</header>
+<div class="bar"><button type="button" popovertarget="pages">Menú</button><span>Guías</span></div>
+<div class="columns">
+<nav id="pages" class="pages" aria-label="Documentación" popover>
+<button type="button" class="close" popovertarget="pages" popovertargetaction="hide">Cerrar</button>
+<p>Primeros pasos</p>
+<ul>
+<li><a href="../">Inicio rápido</a></li>
+<li><a href="../choose-a-setup/">Elegir una configuración</a></li>
+<li><a href="../development-and-production/">Desarrollo y producción</a></li>
+</ul>
+<p>Guías</p>
+<ul>
+<li><a href="../live-reload/">Recarga automática</a></li>
+<li><a href="../build-ingestion/">Lectura de la compilación</a></li>
+<li><a href="../watch-commands/">Comandos al cambiar archivos</a></li>
+<li><a href="../routing-and-fallback/">Enrutamiento y archivo alternativo</a></li>
+<li><a href="../custom-middleware/">Middleware personalizado</a></li>
+<li><a href="../https/">HTTPS</a></li>
+<li><a href="#content" aria-current="page">Archivos de traducción</a><ul class="here">
+<li><a href="#rules">Reglas</a></li>
+<li><a href="#status-codes">Códigos de estado</a></li>
+<li><a href="#who-can-save">Quién puede guardar</a></li>
+</ul></li>
+<li><a href="../frontend-patches/">Parches para el frontend</a></li>
+</ul>
+<p>Referencia</p>
+<ul>
+<li><a href="../command-line/">Línea de comandos</a></li>
+<li><a href="../network-access/">Acceso desde la red</a></li>
+<li><a href="../ports-and-processes/">Puertos y procesos</a></li>
+<li><a href="../security-headers/">Cabeceras de seguridad</a></li>
+<li><a href="../files-and-folders/">Archivos y carpetas</a></li>
+<li><a href="../troubleshooting/">Solución de problemas</a></li>
+</ul>
+<p>Proyecto</p>
+<ul>
+<li><a href="../contributing/">Cómo contribuir</a></li>
+</ul>
+<p class="version">Versión 3.1.2</p>
+</nav>
+<main id="content" tabindex="-1">
+<article>
+<div class="head">
+<p>Guías</p>
+<h1>Archivos de traducción</h1>
+</div>
+<p>En <a class="option" href="../command-line/#dev"><code>--dev</code></a>, su página puede guardar sus propios archivos de traducción. Es útil para editar los textos en la misma página, o para crear un pequeño panel de traducción.</p>
+<pre class="file" tabindex="0"><code>fetch(<span>'/dx-lang'</span>, {
+    method: <span>'POST'</span>,
+    headers: { <span>'Content-Type'</span>: <span>'application/json'</span> },
+    body: JSON.stringify({
+        dir: <span>'es'</span>,
+        code: <span>'navbar'</span>,
+        keys: { welcome: <span>'¡Hola! Esta es mi app.'</span> }
+    })
+});</code></pre>
+<p>Guarda <code>lang/es/navbar.json</code>. Las carpetas se crean cuando no existen, y <a class="option" href="../command-line/#lang"><code>--lang</code></a> cambia la principal.</p>
+<h2 id="rules"><a class="self" href="#rules">Reglas</a></h2>
+<ul>
+<li>Envíe todas las claves del archivo: puede editar y agregar claves, pero <strong>se rechaza una petición a la que le falte una clave existente</strong>, en cualquier nivel. Nadie elimina una traducción por accidente.</li>
+<li><code>dir</code> y <code>code</code> son nombres simples, válidos en todos los sistemas: sin <code>/</code>, <code>\</code> ni ninguno de <code>&lt;&gt;:&quot;|?*</code>, sin un punto o un espacio al final, y distintos de los nombres reservados de Windows (<code>con</code>, <code>nul</code>...).</li>
+<li>El contenido de la petición tiene un límite de 1 MB.</li>
+<li>Se conserva el formato de un archivo existente: su sangría, sus finales de línea y su última línea. Los archivos nuevos usan dos espacios.</li>
+<li>El archivo se reemplaza en un solo paso, y varios servidores pueden guardar el mismo archivo: se esperan entre sí con un archivo de bloqueo en la carpeta <code>lang</code>. Los editores de texto no participan en ese bloqueo.</li>
+</ul>
+<h2 id="status-codes"><a class="self" href="#status-codes">Códigos de estado</a></h2>
+<table role="table">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Código</th><th scope="col" role="columnheader">Significado</th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row"><th scope="row" role="rowheader"><code>200</code></th><td role="cell" data-label="Significado">Guardado</td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>400</code></th><td role="cell" data-label="Significado">El contenido no es válido, o faltan claves existentes</td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>403</code></th><td role="cell" data-label="Significado">La petición no está permitida (vea más abajo)</td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>409</code></th><td role="cell" data-label="Significado">El archivo existente no es un objeto JSON</td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>503</code></th><td role="cell" data-label="Significado">Otro servidor está guardando el mismo archivo: inténtelo de nuevo</td></tr>
+<tr role="row"><th scope="row" role="rowheader"><code>500</code></th><td role="cell" data-label="Significado">No se pudo escribir el archivo</td></tr>
+</tbody>
+</table>
+<h2 id="who-can-save"><a class="self" href="#who-can-save">Quién puede guardar</a></h2>
+<p>Por defecto, solo las páginas de este servidor abiertas en su equipo. La petición debe tener el mismo origen que el servidor, y dirigirse a <code>localhost</code>, a una dirección IP, al nombre de su equipo o a un nombre de <a class="option" href="../command-line/#allow-host"><code>--allow-host</code></a>.</p>
+<ul>
+<li><strong>Otros dispositivos de su red</strong> pueden guardar cuando usa <a class="option" href="../command-line/#network"><code>--network</code></a> con una dirección de red, por ejemplo <a class="option" href="../command-line/#network"><code class="phrase"><span>--network</span> <span>0.0.0.0</span></code></a>. También lo necesita cuando el servidor se ejecuta en Docker, WSL o una máquina virtual.</li>
+<li><strong><a class="option" href="../command-line/#lang-allow-from"><code class="phrase"><span>--lang-allow-from</span> <span>192.168.1.0/24</span></code></a></strong> lo limita a esas direcciones. Se fija en el equipo que se conecta, nunca en una dirección escrita en una cabecera.</li>
+<li><strong>Proxies:</strong> sin acceso desde la red, se rechazan las peticiones con cabeceras de reenvío (<code>Forwarded</code>, <code>X-Forwarded-*</code>, <code>Via</code>...). <a class="option" href="../command-line/#lang-reject-proxy"><code>--lang-reject-proxy</code></a> las rechaza también con acceso desde la red. Un proxy que no envía esas cabeceras parece su propio equipo.</li>
+<li><strong><a class="option" href="../command-line/#no-lang"><code>--no-lang</code></a></strong> desactiva esta función.</li>
+</ul>
+</article>
+<p class="edit">¿Hay algo incorrecto o falta algo? <a href="https://github.com/okzgn/dx-server-js/edit/main/README.es.md">Editar esta página</a></p>
+<nav class="steps" aria-label="Página anterior y siguiente">
+<a class="previous" href="../https/"><span>Anterior</span>HTTPS</a>
+<a class="next" href="../frontend-patches/"><span>Siguiente</span>Parches para el frontend</a>
+</nav>
+</main>
+<div class="sections">
+<nav aria-label="En esta página">
+<p>En esta página</p>
+<ul>
+<li><a href="#rules">Reglas</a></li>
+<li><a href="#status-codes">Códigos de estado</a></li>
+<li><a href="#who-can-save">Quién puede guardar</a></li>
+</ul>
+</nav>
+</div>
+</div>
+<footer class="bottom">
+<p>Licencia MIT. Copyright © 2026 <a href="https://okzgn.com">OKZGN</a></p>
+<nav aria-label="Proyecto">
+<a href="../../docs/">Documentación</a>
+<a href="https://github.com/okzgn/dx-server-js">GitHub</a>
+<a href="https://www.npmjs.com/package/dx-server-js">npm</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/CHANGELOG.md">Registro de cambios</a>
+<a href="https://github.com/okzgn/dx-server-js/blob/main/SECURITY.md">Seguridad</a>
+<a href="https://github.com/okzgn/dx-server-js/issues">Incidencias</a>
+</nav>
+</footer>
+</body>
+</html>
