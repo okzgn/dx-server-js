@@ -23,9 +23,6 @@ black is only for what matters (the main button, what is selected, the state of 
     --quiet: #6b6b6b;
     --soft: #4d4d4d;
     --ink: #171717;
-    --logo-2: #6b6b6b;
-    --logo-3: #a8a8a8;
-    --logo-4: #d9d9d9;
     --step-1: #f0f0f0;
     --step-2: #f4f4f4;
     --step-3: #f8f8f8;
@@ -54,9 +51,6 @@ black is only for what matters (the main button, what is selected, the state of 
         --quiet: light-dark(#6b6b6b, #b0b0b0);
         --soft: light-dark(#4d4d4d, #d2d2d2);
         --ink: light-dark(#171717, #f8f8f8);
-        --logo-2: light-dark(#6b6b6b, #bababa);
-        --logo-3: light-dark(#a8a8a8, #8a8a8a);
-        --logo-4: light-dark(#d9d9d9, #616161);
         --step-1: light-dark(#f0f0f0, #383838);
         --step-2: light-dark(#f4f4f4, #323232);
         --step-3: light-dark(#f8f8f8, #2c2c2c);
@@ -101,12 +95,11 @@ main:focus { outline: 0; }
 .top nav a { padding: 0.375rem 0.75rem; border-radius: var(--small); color: var(--quiet); font-size: 0.9375rem; white-space: nowrap; }
 .top nav a:hover { color: var(--ink); }
 .top nav a[aria-current] { color: var(--ink); font-weight: 500; }
-.brand { display: flex; align-items: center; gap: 0.6rem; font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.03em; white-space: nowrap; }
-.brand svg { width: 1.5rem; height: auto; }
-.tone-1 { fill: var(--ink); }
-.tone-2 { fill: var(--logo-2); }
-.tone-3 { fill: var(--logo-3); }
-.tone-4 { fill: var(--logo-4); }
+/* The mark is a pipe and a prompt, "|>": what the bundler prints goes through DX Server. Together they draw a "D". */
+.brand { display: flex; align-items: center; gap: 0.6rem; font-size: 1.0625rem; font-weight: 400; letter-spacing: -0.03em; white-space: nowrap; }
+.brand b { font-weight: 700; }
+.brand svg { width: auto; height: 1.25rem; }
+.brand svg, .pipe svg { fill: currentColor; }
 .tool { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; width: 2.25rem; height: 2.25rem; padding: 0; border: 0; border-radius: var(--small); background: none; color: var(--quiet); }
 .tool:hover { background: var(--fill); color: var(--ink); }
 .github svg { width: 1.125rem; height: auto; fill: currentColor; }
@@ -541,9 +534,7 @@ article tr:target > th { box-shadow: inset 2px 0 0 var(--ink); }
     .bench .state[data-state="compilation"]::before { animation: turn 0.8s linear infinite; }
     .bench[data-state="compilation"] .pipe i:first-child::after { animation: along 0.55s ease-in-out infinite; }
     .bench[data-state="compilation"] .pipe path { animation: read 1.1s ease-in-out infinite; }
-    .pipe .tone-2 { animation-delay: 0.12s !important; }
-    .pipe .tone-3 { animation-delay: 0.24s !important; }
-    .pipe .tone-4 { animation-delay: 0.36s !important; }
+    .pipe path + path { animation-delay: 0.18s !important; }
     .bench.signal .pipe i:last-child::after { animation: along 0.5s ease-in-out; }
     .app.fresh { animation: fresh 0.45s ease-out; }
     .web:has(.fresh) .title .icon { animation: turn 0.6s ease-in-out; }
