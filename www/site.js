@@ -8,9 +8,8 @@ it. It is loaded in the <head>, so the theme is set before the first paint.
     // What the scripts write, in the language of the page.
     const texts = {
         en: {
-            themes: { light: 'Light', dark: 'Dark', system: 'System' },
+            themes: { light: 'Light', dark: 'Dark', system: 'Automatic' },
             theme: 'Theme',
-            changeTheme: { light: 'Light theme', dark: 'Dark theme' },
             copy: 'Copy',
             copied: 'Copied',
             press: 'Press ',
@@ -31,9 +30,8 @@ it. It is loaded in the <head>, so the theme is set before the first paint.
             options: function(count){ return count === 1 ? '1 option' : (count || 'No') + ' options'; }
         },
         es: {
-            themes: { light: 'Claro', dark: 'Oscuro', system: 'Sistema' },
+            themes: { light: 'Claro', dark: 'Oscuro', system: 'Automático' },
             theme: 'Tema',
-            changeTheme: { light: 'Tema claro', dark: 'Tema oscuro' },
             copy: 'Copiar',
             copied: 'Copiado',
             press: 'Pulse ',
@@ -103,22 +101,22 @@ it. It is loaded in the <head>, so the theme is set before the first paint.
         return template.content.firstChild;
     }
 
-    // The button of the header goes from light to dark and back. The footer has the three options.
+    // The button of the header shows the current option, and goes to the next one: light, dark, and the one of the system. The
+    // footer has the three options.
     function addThemes(header, footer){
         if(!hasThemes){ return; }
         const button = create('button', { type: 'button', className: 'tool' });
         const choices = Object.keys(themes).map(function(name){ return create('input', { type: 'radio', name: 'theme', value: name, title: themes[name], ariaLabel: themes[name] }); });
         const legend = create('legend', { className: 'hidden', textContent: texts.theme });
         footer.append(create('fieldset', { className: 'themes' }, [legend].concat(choices.map(function(choice){ return create('label', {}, [icon(choice.value), choice]); }))));
-        header.append(button);
+        header.querySelector('nav').after(button);
 
         const show = function(){
-            const other = seenTheme() === 'dark' ? 'light' : 'dark';
             // Every color changes at once: nothing fades.
             document.documentElement.classList.add('switching');
             applyTheme();
-            button.replaceChildren(icon(other));
-            button.title = texts.changeTheme[other];
+            button.replaceChildren(icon(theme));
+            button.title = texts.theme + ': ' + themes[theme];
             button.setAttribute('aria-label', button.title);
             for(const choice of choices){ choice.checked = choice.value === theme; }
             setTimeout(function(){ document.documentElement.classList.remove('switching'); }, 100);
@@ -129,7 +127,10 @@ it. It is loaded in the <head>, so the theme is set before the first paint.
             try { localStorage.setItem(themeKey, theme); }
             catch(e){ /* It lasts until the page is closed. */ }
         };
-        button.addEventListener('click', function(){ choose(seenTheme() === 'dark' ? 'light' : 'dark'); });
+        button.addEventListener('click', function(){
+            const names = Object.keys(themes);
+            choose(names[(names.indexOf(theme) + 1) % names.length]);
+        });
         for(const choice of choices){ choice.addEventListener('change', function(){ choose(choice.value); }); }
         systemIsDark.addEventListener('change', show);
         // The other open tabs of the site follow.

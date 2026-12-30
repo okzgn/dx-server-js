@@ -491,6 +491,7 @@ article tr:target > th { box-shadow: inset 2px 0 0 var(--ink); }
     .top nav a { padding-inline: 0.5rem; }
     .top nav span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .top nav abbr { display: inline; }
+    .tool { width: 2rem; }
     .github { display: none; }
     .button { flex: 1 1 100%; }
     fieldset { grid-auto-flow: row; }
@@ -519,7 +520,6 @@ article tr:target > th { box-shadow: inset 2px 0 0 var(--ink); }
     .brand { font-size: 0; gap: 0; }
     .top nav { margin-left: 0; }
     .top nav a { padding-inline: 0.3rem; }
-    .tool { width: 2rem; }
     /* The longest option fits in one line. */
     pre { padding-inline: 0.85rem; }
     .sample pre { padding-right: 2.6rem; }
