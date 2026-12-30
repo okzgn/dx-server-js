@@ -6,7 +6,7 @@ const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { build, docsFolderOf, languages } = require('../scripts/docs');
+const { build, docsFolderOf, languages, sitemap, siteURL } = require('../scripts/docs');
 const { defaultPorts, limits } = require('../lib/constants');
 const { patience } = require('./helpers');
 
@@ -31,6 +31,14 @@ describe('documentation', function(){
                 assert.ok(read(path.join(folder, name)) === files[name], path.relative(repo, path.join(folder, name)) + ' is not up to date: run "npm run docs"');
             }
         }
+    });
+
+    it('the sitemap has every page of the site', function(){
+        const xml = read(path.join(site, 'sitemap.xml'));
+        assert.ok(xml === sitemap(), 'www/sitemap.xml is not up to date: run "npm run docs"');
+        const listed = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g), function(match){ return match[1]; });
+        const pages = filesOf(site, '.html').map(function(file){ return siteURL + path.relative(site, file).replace(/\\/g, '/').replace(/index\.html$/, ''); });
+        assert.deepEqual(listed.sort(), pages.sort());
     });
 
     it('each page has a link to the same page in the other language', function(){
