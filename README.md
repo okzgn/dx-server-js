@@ -1,5 +1,7 @@
 # DX Server
 
+**English** | [Español](README.es.md)
+
 A development and production server for frontend projects. It serves a folder, reloads the browser when your build finishes, and tells you when the build fails. It works with any bundler that prints to a terminal, and without one.
 
 ```bash

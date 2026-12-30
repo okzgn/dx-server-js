@@ -1,5 +1,7 @@
 # DX Server
 
+[English](README.md) | **Español**
+
 Un servidor de desarrollo y de producción para proyectos frontend. Sirve una carpeta, recarga el navegador cuando termina la compilación y avisa cuando falla. Funciona con cualquier empaquetador (bundler) que escriba en una terminal, y también sin ninguno.
 
 ```bash
