@@ -41,6 +41,19 @@ describe('documentation', function(){
         assert.deepEqual(listed.sort(), pages.sort());
     });
 
+    // The site is published in more than one domain.
+    it('each page names its main address and its translations, the same ones as the sitemap', function(){
+        const linksOf = function(text, expression){ return Array.from(text.matchAll(expression), function(match){ return match[1] + ' ' + match[2]; }); };
+        const entries = Array.from(read(path.join(site, 'sitemap.xml')).matchAll(/<loc>([^<]+)<\/loc>([^]*?)<\/url>/g));
+        assert.ok(entries.length > 0);
+        for(const [, url, links] of entries){
+            assert.ok(url.startsWith(siteURL), url);
+            const html = read(path.join(site, url.slice(siteURL.length), 'index.html'));
+            assert.deepEqual(linksOf(html, /<link rel="(canonical)" href="([^"]+)">/g), ['canonical ' + url]);
+            assert.deepEqual(linksOf(html, /<link rel="alternate" hreflang="(\w+)" href="([^"]+)">/g), linksOf(links, /hreflang="(\w+)" href="([^"]+)"/g), url);
+        }
+    });
+
     it('each page has a link to the same page in the other language', function(){
         const spanish = path.join(site, 'es');
         const pages = filesOf(spanish, '.html').map(function(file){ return path.relative(spanish, file); });
@@ -95,7 +108,8 @@ describe('documentation', function(){
             const html = read(file);
             const name = path.relative(repo, file);
             assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)|\son\w+="|\sstyle="/i, name);
-            for(const [, url] of html.matchAll(/<(?:script|link|img)\b[^>]*\s(?:src|href)="([^"]+)"/g)){
+            // The search engines read the "canonical" and "hreflang" links, and the browser does not load them.
+            for(const [, url] of html.matchAll(/<(?:script|link(?! rel="(?:canonical"|alternate" hreflang))|img)\b[^>]*\s(?:src|href)="([^"]+)"/g)){
                 assert.doesNotMatch(url, /^(?:https?:)?\/\//, name);
                 assert.ok(fs.existsSync(path.join(path.dirname(file), url)), name + ' uses "' + url + '", which does not exist');
             }
